@@ -6,7 +6,8 @@ from PySide6.QtWidgets import (
     QWidget,
     QFrame,
     QToolButton,
-    QStackedWidget
+    QStackedWidget,
+    QVBoxLayout
 )
 
 from ..shared.ui_loader import load_ui
@@ -212,6 +213,10 @@ class MainWindow:
             self.sidebar_controller.close
         )
 
+        self.sidebar_host.currentChanged.connect(
+            self._sync_sidebar_search
+        )
+
         # OCR dung chung chieu dich cua TranslationPanel.
         # MainWindow la wrapper, cua so Qt thuc su la self.window.
         self.ocr_image_dialog = OCRImageDialog(
@@ -269,6 +274,47 @@ class MainWindow:
         self.ocr_image_dialog.activateWindow()
         # Doi den event loop tiep theo de dialog hien ra truoc khi mo file picker.
         QTimer.singleShot(0, self.ocr_image_dialog.choose_image)
+
+    def _sync_sidebar_search(self, index: int) -> None:
+        # 1. Xác định panel đang được hiển thị
+        active_widget = self.sidebar_host.widget(index)
+
+        if active_widget is self.history.widget:
+            panel = self.history
+            target_layout = self.history.list_page.layout()
+
+        elif active_widget is self.favorites.widget:
+            panel = self.favorites
+            target_layout = self.favorites.widget.layout()
+
+        else:
+            return
+
+        # 2. Kiểm tra layout
+        search_input = self.history.search_input
+        source_parent = search_input.parentWidget()
+
+        if source_parent is None:
+            raise RuntimeError("Thanh tìm kiếm thiếu widget cha")
+
+        source_layout = source_parent.layout()
+
+        if source_layout is None:
+            raise RuntimeError("Thiếu layout chứa thanh tìm kiếm")
+
+        if not isinstance(target_layout, QVBoxLayout):
+            raise RuntimeError("Layout đích cần QVBoxLayout")
+
+        # 3. Ngắt kết nối tìm kiếm cũ
+        self.history.list_controller.set_search_input(None)
+        self.favorites.list_controller.set_search_input(None)
+
+        # 4. Chuyển thanh tìm kiếm sang panel hiện tại
+        source_layout.removeWidget(search_input)
+        target_layout.insertWidget(1, search_input)
+
+        # 5. Kết nối với danh sách hiện tại
+        panel.list_controller.set_search_input(search_input)
 
     def show(self):
         self.window.resize(1200, 700)

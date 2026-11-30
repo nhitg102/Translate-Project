@@ -1,4 +1,3 @@
-
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import (
     QWidget,
@@ -8,37 +7,41 @@ from PySide6.QtWidgets import (
     QVBoxLayout
 )
 
-from ..shared.translation_card import TranslationCard
+from .translation_card import TranslationCard
 
-class HistoryListController(QObject):
+class TranslationListController(QObject):
     open_requested = Signal(object)
     favorite_changed = Signal(object, bool)
     delete_requested = Signal(object)
 
     def __init__(
         self,
-        search_input: QLineEdit,
+        search_input: QLineEdit | None,
         scroll_area: QScrollArea,
         list_container: QWidget,
         empty_state: QWidget,
         empty_label: QLabel,
-        parent=None
+        parent=None,
+        show_delete: bool = True
     ):
         super().__init__(parent)
 
         # 1. Lưu các widget cần quản lý
-        self.search_input = search_input
+        self.search_input = None
+        self.query = ""
         self.scroll_area = scroll_area
         self.list_container = list_container
         self.empty_state = empty_state
         self.empty_label = empty_label
+        self.show_delete = show_delete
+        self.empty_message = empty_label.text()
 
         # 2. Kiểm tra layout danh sách
         list_layout = self.list_container.layout()
 
         if not isinstance(list_layout, QVBoxLayout):
             raise RuntimeError(
-                "historyListContainer cần QVBoxLayout"
+                "List container cần QVBoxLayout"
             )
 
         self.list_layout = list_layout
@@ -47,13 +50,26 @@ class HistoryListController(QObject):
         self.cards: list[TranslationCard] = []
         self.scroll_area.setWidgetResizable(True)
 
-        # 4. Kết nối tìm kiếm
-        self.search_input.textChanged.connect(
-            self.filter_cards
-        )
+        # 4. Kết nối thanh tìm kiếm và cập nhật trạng thái
+        self.set_search_input(search_input)
 
-        # 5. Cập nhật trạng thái ban đầu
-        self.filter_cards("")
+    def set_search_input(self, search_input: QLineEdit | None) -> None:
+        # Ngắt kết nối với thanh tìm kiếm cũ
+        if self.search_input is not None:
+            self.search_input.textChanged.disconnect(
+                self.filter_cards
+            )
+
+        self.search_input = search_input
+
+        # Khôi phục từ khóa khi panel được kích hoạt
+        if self.search_input is not None:
+            self.search_input.setText(self.query)
+            self.search_input.textChanged.connect(
+                self.filter_cards
+            )
+
+        self.filter_cards(self.query)
 
     def add_card(
         self,
@@ -72,6 +88,8 @@ class HistoryListController(QObject):
             is_favorite=is_favorite,
             parent=self.list_container
         )
+
+        card.delete_button.setVisible(self.show_delete)
 
         # 2. Lưu card
         # Them moi o dau danh sach: ban dich moi nhat hien truoc.
@@ -98,9 +116,7 @@ class HistoryListController(QObject):
         )
 
         # 7. Cập nhật danh sách
-        self.filter_cards(
-            self.search_input.text()
-        )
+        self.filter_cards(self.query)
 
         return card
 
@@ -119,11 +135,14 @@ class HistoryListController(QObject):
         card.deleteLater()
 
         # 3. Cập nhật trạng thái danh sách
-        self.filter_cards(
-            self.search_input.text()
-        )
+        self.filter_cards(self.query)
 
     def filter_cards(self, query: str) -> None:
+        self.query = query
+
+        if self.search_input is not None:
+            self.search_input.setVisible(bool(self.cards))
+
         query = query.strip().casefold()
         visible_count = 0
 
@@ -144,18 +163,14 @@ class HistoryListController(QObject):
 
         # 2. Danh sách hoàn toàn trống
         if not self.cards:
-            self.search_input.hide()
             self.scroll_area.hide()
 
-            self.empty_label.setText(
-                "Không có bản dịch nào gần đây"
-            )
+            self.empty_label.setText(self.empty_message)
 
             self.empty_state.show()
 
         # 3. Không tìm thấy kết quả
         elif visible_count == 0:
-            self.search_input.show()
             self.scroll_area.hide()
 
             self.empty_label.setText(
@@ -166,6 +181,5 @@ class HistoryListController(QObject):
 
         # 4. Có kết quả hiển thị
         else:
-            self.search_input.show()
             self.scroll_area.show()
             self.empty_state.hide()
