@@ -13,6 +13,7 @@ from ..shared.ui_loader import load_ui
 from ..translation.translation_panel import TranslationPanel
 from ..translation.translation_controller import TranslationUIController
 from ..history.history_panel import HistoryPanel
+from ..favorites.favorites_panel import FavoritesPanel
 from ..history.history_ui_controller import HistoryUIController
 from ..workers.task_manager import TaskManager
 
@@ -40,6 +41,9 @@ class MainWindow:
         history_button = self.window.findChild(
             QToolButton, "historyButton"
         )
+        favorites_button = self.window.findChild(
+            QToolButton, "favoritesButton"
+        )
         mode_frame = self.window.findChild(
             QFrame, "modeFrame"
         )
@@ -62,12 +66,14 @@ class MainWindow:
             or bottom_nav_frame is None
             or footer_controls is None
             or central_widget is None
+            or favorites_button is None
         ):
             raise RuntimeError("Thiếu widget trong main_window.ui")
 
         # 4. Lưu các widget
         self.content_host = content_host
         self.history_button = history_button
+        self.favorites_button = favorites_button
         self.mode_frame = mode_frame
         self.mode_controls = mode_controls
         self.bottom_nav_frame = bottom_nav_frame
@@ -87,6 +93,10 @@ class MainWindow:
         self.sidebar_host.addWidget(self.history.widget)
         self.sidebar_host.setCurrentWidget(self.history.widget)
 
+        # Khởi tạo và đăng ký FavoritesPanel
+        self.favorites = FavoritesPanel(self.sidebar_host)
+        self.sidebar_host.addWidget(self.favorites.widget)
+
         # Ban đầu Sidebar chưa mở
         self.sidebar_host.hide()
 
@@ -97,13 +107,21 @@ class MainWindow:
         close_button = self.history.widget.findChild(
             QToolButton, "closeHistoryButton"
         )
+        close_favorites_button = self.favorites.widget.findChild(
+            QToolButton, "closeFavoritesButton"
+        )
 
         # 7. Kiểm tra widget của các panel
-        if source_column is None or close_button is None:
+        if (
+            source_column is None
+            or close_button is None
+            or close_favorites_button is None
+        ):
             raise RuntimeError("Thiếu widget bên trong panel")
 
         self.source_column = source_column
         self.close_history_button = close_button
+        self.close_favorites_button = close_favorites_button
 
         # Khởi tạo bộ tính toán bố cục
         self.panel_layout = PanelLayout(
@@ -181,8 +199,16 @@ class MainWindow:
                 self.history.widget
             )
         )
+        self.favorites_button.clicked.connect(
+            lambda: self.sidebar_navigation.toggle_panel(
+                self.favorites.widget
+            )
+        )
 
         self.close_history_button.clicked.connect(
+            self.sidebar_controller.close
+        )
+        self.close_favorites_button.clicked.connect(
             self.sidebar_controller.close
         )
 
