@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..shared.ui_loader import load_ui
-from ..shared.translation_card import TranslationCard
+from ..shared.translation_card import TranslationCard, DETAILS_ENABLED
 from ..shared.translation_detail import TranslationDetail
 from ..shared.detail_navigation_controller import DetailNavigationController
 
@@ -120,6 +120,10 @@ class HistoryPanel:
         )
 
     def _open_details(self, card: TranslationCard) -> None:
+        # Kiểm tra trạng thái tính năng Details
+        if not DETAILS_ENABLED:
+            return
+
         # 1. Kiểm tra animation
         if self.detail_navigation.is_animating:
             return
