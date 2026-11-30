@@ -1,0 +1,11 @@
+# Separate VietOCR worker environment (.venv-vietocr), not the main UI venv.
+# On Windows CPU, first install matching torch + torchvision CPU wheels:
+#   .\.venv-vietocr\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# Then install this file from the project root:
+#   .\.venv-vietocr\Scripts\python.exe -m pip install -r requirements-vietocr.txt
+# No exact torch/vietocr pins here because the user's currently working versions
+# were not recorded; use pip freeze in both environments for exact reproducibility.
+-r requirements-ocr.txt
+vietocr
+torch
+torchvision
