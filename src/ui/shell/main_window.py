@@ -11,13 +11,19 @@ from PySide6.QtWidgets import (
 
 from ..shared.ui_loader import load_ui
 from ..translation.translation_panel import TranslationPanel
+from ..translation.translation_controller import TranslationUIController
 from ..history.history_panel import HistoryPanel
+from ..history.history_ui_controller import HistoryUIController
 from ..workers.task_manager import TaskManager
 
 from .panel_layout import PanelLayout
 from .sidebar_controller import SidebarController
 from .sidebar_navigation_controller import SidebarNavigationController
 from .layout_controller import LayoutController
+
+from src.ui.ocr_image_dialog import OCRImageDialog
+from src.ui.screen.global_hotkey import GlobalScreenHotkey
+from src.ui.screen.screen_translation_controller import ScreenTranslationController
 
 class MainWindow:
     def __init__(self):
@@ -154,6 +160,21 @@ class MainWindow:
         # Khởi tạo bộ quản lý tác vụ nền
         self.task_manager = TaskManager(parent=self.window)
 
+        # Tích hợp UI -> Worker -> TranslationManager (local).
+        self.translation_controller = TranslationUIController(
+            panel=self.translation,
+            task_manager=self.task_manager,
+            parent=self.window
+        )
+
+        # Ket noi HistoryRepository voi UI va luong dich thanh cong.
+        self.history_controller = HistoryUIController(
+            panel=self.history,
+            translation_controller=self.translation_controller,
+            task_manager=self.task_manager,
+            parent=self.window,
+        )
+
         # 12. Kết nối sự kiện
         self.history_button.clicked.connect(
             lambda: self.sidebar_navigation.toggle_panel(
@@ -164,6 +185,64 @@ class MainWindow:
         self.close_history_button.clicked.connect(
             self.sidebar_controller.close
         )
+
+        # OCR dung chung chieu dich cua TranslationPanel.
+        # MainWindow la wrapper, cua so Qt thuc su la self.window.
+        self.ocr_image_dialog = OCRImageDialog(
+            parent=self.window,
+            language_getter=self.translation.language_controller.get_languages,
+        )
+        self.translation.language_controller.direction_changed.connect(
+            self.ocr_image_dialog.on_language_changed
+        )
+        ocr_menu = self.window.menuBar().addMenu("OCR")
+        ocr_action = ocr_menu.addAction("Nhận diện và dịch ảnh")
+        ocr_action.triggered.connect(self.ocr_image_dialog.show)
+
+        # Nut "Hinh anh" co san trong main_window.ui truoc day chua co handler.
+        # Click vao nut se mo dialog OCR va hop thoai chon anh ngay lap tuc.
+        self.image_mode_button = self.window.findChild(
+            QToolButton, "imageModeButton"
+        )
+        if self.image_mode_button is None:
+            raise RuntimeError("Thieu imageModeButton trong main_window.ui")
+        self.image_mode_button.clicked.connect(self.open_image_mode)
+
+        # Hotkey Ctrl+Shift+T -> chon vung -> OCR -> dich -> popup.
+        # Dung trung LanguageController, TaskManager, TranslationManager va History.
+        self.screen_controller = ScreenTranslationController(
+            language_getter=self.translation.language_controller.get_languages,
+            task_manager=self.task_manager,
+            translation_manager=self.translation_controller.manager,
+            parent=self.window,
+        )
+        self.screen_controller.translation_completed.connect(
+            self.history_controller._save_translation
+        )
+        screen_action = ocr_menu.addAction("Quét và dịch vùng màn hình (Ctrl+Shift+T)")
+        screen_action.triggered.connect(self.screen_controller.start_selection)
+        self.global_screen_hotkey = GlobalScreenHotkey(parent=self.window)
+        self.global_screen_hotkey.triggered.connect(self.screen_controller.start_selection)
+        if not self.global_screen_hotkey.start():
+            print("[HOTKEY]", self.global_screen_hotkey.error_message)
+            self.window.statusBar().showMessage(
+                "Ctrl+Shift+T đang bận; dùng menu OCR → Quét và dịch vùng màn hình", 10000
+            )
+
+        app = QApplication.instance()
+        app.aboutToQuit.connect(self.global_screen_hotkey.stop)
+        app.aboutToQuit.connect(self.screen_controller.close)
+
+    def open_image_mode(self):
+        """Mo chon anh tu nut Hinh anh tren giao dien chinh."""
+        # Nut mode trong .ui la checkable, nhung hien tai chua doi trang mode.
+        # Tra ve unchecked de khong tao hai mode active cung luc.
+        self.image_mode_button.setChecked(False)
+        self.ocr_image_dialog.show()
+        self.ocr_image_dialog.raise_()
+        self.ocr_image_dialog.activateWindow()
+        # Doi den event loop tiep theo de dialog hien ra truoc khi mo file picker.
+        QTimer.singleShot(0, self.ocr_image_dialog.choose_image)
 
     def show(self):
         self.window.resize(1200, 700)

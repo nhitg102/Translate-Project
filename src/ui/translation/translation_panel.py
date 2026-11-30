@@ -1,3 +1,4 @@
+from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QTextEdit, QPushButton, QLabel
 
 from ..shared.ui_loader import load_ui
@@ -6,8 +7,12 @@ from .language_controller import LanguageController
 from .text_rules import MAX_WORDS, count_words, contains_letters
 from .translation_pair import TranslationPair
 
-class TranslationPanel:
+class TranslationPanel(QObject):
+    translation_requested = Signal(str, str, str)
+    context_changed = Signal()
+
     def __init__(self, parent=None):
+        super().__init__(parent)
         self.widget = load_ui("translation_panel.ui", parent)
 
         # Tìm các widget
@@ -93,6 +98,9 @@ class TranslationPanel:
             self._valid_pair = None
 
     def _direction_changed(self, source_lang, target_lang):
+        # Kết quả yêu cầu trước không còn hợp lệ nếu đổi chiều dịch.
+        self.context_changed.emit()
+        self.translate_button.setEnabled(True)
         pair = self._valid_pair
 
         # 1. Kiểm tra có thể hoán đổi cặp dịch không
@@ -128,6 +136,8 @@ class TranslationPanel:
                 )
 
     def clear_text(self):
+        self.context_changed.emit()
+
         # 1. Xóa nội dung hai ô
         self.input_text.clear()
         self.result_text.clear()
@@ -175,8 +185,9 @@ class TranslationPanel:
             self.language_controller.get_languages()
         )
 
-        print(f"Yêu cầu dịch: {source} -> {target}")
-        print(f"Nội dung: {text}")
+        # UI không biết về Microsoft Translator hay API Key.
+        # Controller sẽ nhận signal và chạy Backend qua Worker.
+        self.translation_requested.emit(text, source, target)
 
     def _update_word_count(self):
         # 1. Đọc nội dung Input
@@ -200,6 +211,10 @@ class TranslationPanel:
         # 2. Bỏ qua phần xóa kết quả nếu Python đang đổi Input
         if self._changing_input_programmatically:
             return
+
+        # Vô hiệu kết quả đang xử lý cho văn bản cũ.
+        self.context_changed.emit()
+        self.translate_button.setEnabled(True)
 
         # 3. Xóa kết quả cũ nếu có
         if self.result_text.toPlainText():
