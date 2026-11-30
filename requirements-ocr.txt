@@ -1,0 +1,7 @@
+# OCR recognition/detection used by English mode and Vietnamese detection.
+# RapidOCR 3.10+ uses opencv-python-headless by default.
+rapidocr>=3.10,<4
+onnxruntime>=1.18,<2
+# Direct imports used in src/capture and src/ocr.
+Pillow
+numpy

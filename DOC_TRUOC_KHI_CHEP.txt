@@ -1,0 +1,9 @@
+BẢN ĐỒNG BỘ REQUIREMENTS — 30/11/2026
+
+1. Sao lưu/commit các file requirements.txt cũ trước khi ghi đè.
+2. Giải nén nội dung ZIP vào gốc dự án C:\Users\Admin\Translate-Project.
+3. Giữ requirements*.txt ở gốc; tài liệu đầy đủ nằm ở docs/THU_VIEN_VA_CAI_DAT.md.
+4. File requirements-vietocr.txt là MỚI, dành riêng cho .venv-vietocr.
+5. Chạy lệnh pip freeze trong tài liệu để lưu phiên bản CHÍNH XÁC trên máy của bạn.
+6. Đừng vội cài lại các môi trường đang chạy tốt.
+7. Thêm .venv-vietocr/ vào .gitignore (đừng ghi đè toàn bộ .gitignore).

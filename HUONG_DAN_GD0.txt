@@ -1,0 +1,12 @@
+TNT Translate - Ban va Giai doan 0
+
+1. Sao chep 4 file trong thu muc ban va vao goc Translate-Project (src/main.py vao src/).
+2. KHONG sao chep file .env, KHONG dua API key vao patch/zip.
+3. Tai thu muc goc chay:
+   python -m pip install -r requirements.txt
+   python -m pip check
+   python -m unittest discover -s tests -v
+   python -m src.main
+4. Neu PySide6 loi phien ban, gui nguyen thong bao loi de doi chieu voi Python va pip.
+
+Luu y: requirements-ui.txt giu nguyen phien ban PySide6 cua ban nen hien co.
