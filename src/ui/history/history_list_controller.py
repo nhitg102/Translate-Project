@@ -13,6 +13,7 @@ from ..shared.translation_card import TranslationCard
 class HistoryListController(QObject):
     open_requested = Signal(object)
     favorite_changed = Signal(object, bool)
+    delete_requested = Signal(object)
 
     def __init__(
         self,
@@ -73,22 +74,16 @@ class HistoryListController(QObject):
         )
 
         # 2. Lưu card
-        self.cards.append(card)
+        # Them moi o dau danh sach: ban dich moi nhat hien truoc.
+        self.cards.insert(0, card)
 
-        # 3. Chèn card trước spacer cuối layout
-        position = max(
-            0,
-            self.list_layout.count() - 1
-        )
-
-        self.list_layout.insertWidget(
-            position,
-            card.widget
-        )
+        # 3. Hien thi moi nhat o tren cung.
+        self.list_layout.insertWidget(0, card.widget)
 
         # 4. Kết nối yêu cầu xóa
+        # Controller luu tru quyet dinh xoa, UI chi xoa sau khi SQLite OK.
         card.delete_requested.connect(
-            lambda c=card: self._remove_card(c)
+            lambda c=card: self.delete_requested.emit(c)
         )
 
         # 5. Chuyển tiếp yêu cầu mở Details

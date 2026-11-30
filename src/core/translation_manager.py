@@ -7,6 +7,7 @@ from src.config import (
     TARGET_LANGUAGE,
 )
 from src.translator import MicrosoftTranslator
+from src.translator.base import Translator
 from src.cache import CacheManager
 from src.storage.cache_repository import CacheRepository
 from src.core.exceptions import UnsupportedProviderError
@@ -14,12 +15,19 @@ from src.core.exceptions import UnsupportedProviderError
 
 class TranslationManager:
 
-    def __init__(self, provider=None, cache_manager=None):
+    def __init__(
+        self,
+        provider=None,
+        cache_manager=None,
+        translator: Translator | None = None
+    ):
         self.provider_name = (
             provider or TRANSLATION_PROVIDER
         ).lower()
 
-        if self.provider_name != "microsoft":
+        # Mặc định chỉ tự khởi tạo MicrosoftTranslator.
+        # Nếu muốn dùng một dịch vụ khác, bắt buộc truyền translator.
+        if self.provider_name != "microsoft" and translator is None:
             raise UnsupportedProviderError(
                 f"Provider không được hỗ trợ: {self.provider_name}"
             )
@@ -30,7 +38,9 @@ class TranslationManager:
             else CacheManager()
         )
 
-        self.translator = None
+        # Cho phép tiêm Translator khác (sau này là RemoteTranslator).
+        # Nếu không truyền vào, giữ nguyên chế độ Microsoft Local.
+        self.translator: Translator | None = translator
         self._translator_lock = Lock()
 
         # 64 khóa cố định: tránh tạo vô hạn khóa
