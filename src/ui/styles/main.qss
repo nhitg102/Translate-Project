@@ -10,6 +10,7 @@
 #MainWindow QWidget {
     font-family: "@FONT@";
     font-size: 13px;
+    font-weight: 400;
 }
 #MainWindow QLabel {
     color: #242424;
@@ -51,7 +52,7 @@
 }
 #MainWindow #sourceLanguageBar QToolButton:checked,
 #MainWindow #targetLanguageBar QToolButton:checked {
-    color: #1A90FF; border-bottom-color: #1A90FF; font-weight: 600;
+    color: #1A90FF; border-bottom-color: #1A90FF; font-weight: 500;
 }
 #MainWindow #sourceLanguageBar QToolButton:enabled:hover,
 #MainWindow #targetLanguageBar QToolButton:enabled:hover {
@@ -89,7 +90,7 @@
 #MainWindow #wordCountLabel { color: #777777; font-size: 11px; }
 #MainWindow #imageEmptyTitle, #MainWindow #documentInputTitle,
 #MainWindow #documentSelectedTitle, #MainWindow #documentOutputTitle {
-    font-size: 16px; font-weight: 600;
+    font-size: 16px; font-weight: 500;
 }
 #MainWindow #imageEmptyHint, #MainWindow #documentInputHint,
 #MainWindow #documentSizeLabel, #MainWindow #documentResultSizeLabel,
@@ -107,7 +108,7 @@
 #MainWindow #translateButton, #MainWindow #imageTranslateButton,
 #MainWindow #documentTranslateButton, #MainWindow #documentSaveButton,
 #MainWindow #saveButton {
-    background: #1A90FF; color: #FFFFFF; border: 1px solid #1A90FF; font-weight: 600;
+    background: #1A90FF; color: #FFFFFF; border: 1px solid #1A90FF; font-weight: 500;
 }
 #MainWindow #translateButton:hover, #MainWindow #imageTranslateButton:hover,
 #MainWindow #documentTranslateButton:hover, #MainWindow #documentSaveButton:hover,
@@ -148,9 +149,9 @@
 #MainWindow #historyScrollArea > QWidget, #MainWindow #favoritesScrollArea > QWidget,
 #MainWindow #emptyState { background: transparent; border: none; }
 #MainWindow #historyTitle, #MainWindow #favoritesTitle {
-    font-size: 20px; font-weight: 600;
+    font-size: 20px; font-weight: 500;
 }
-#MainWindow #settingsTitle { font-size: 17px; font-weight: 600; }
+#MainWindow #settingsTitle { font-size: 17px; font-weight: 500; }
 #MainWindow #closeHistoryButton, #MainWindow #closeFavoritesButton, #MainWindow #closeSettingsButton {
     color: #8A8A8A; background: transparent; border: none; border-radius: 6px; padding: 4px;
 }
@@ -171,7 +172,7 @@
 #MainWindow #cardContentScrollArea, #MainWindow #cardContentScrollArea > QWidget {
     background: transparent; border: none;
 }
-#MainWindow #directionLabel { font-weight: 600; }
+#MainWindow #directionLabel { font-weight: 500; }
 #MainWindow #sourceTextLabel { color: #242424; }
 #MainWindow #translatedTextLabel { color: #626A73; }
 #MainWindow #dateLabel { color: #1479D0; font-size: 11px; }

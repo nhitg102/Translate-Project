@@ -431,13 +431,32 @@ def main():
     # Nạp Design System
     ui_dir = Path(__file__).resolve().parents[1]
     qss_path = ui_dir / "styles" / "main.qss"
+
     assets_dir = ui_dir / "assets"
+
+    # Nạp font Inter đi kèm ứng dụng
+    fonts_dir = assets_dir / "fonts"
+
+    for filename in (
+        "Inter-Regular.ttf",
+        "Inter-Medium.ttf",
+        "Inter-SemiBold.ttf",
+        "Inter-Bold.ttf",
+    ):
+        font_id = QFontDatabase.addApplicationFont(
+            str(fonts_dir / filename)
+        )
+
+        if font_id == -1:
+            print(f"[FONT] Không thể nạp {filename}")
 
     font_family = (
         "Inter"
         if "Inter" in QFontDatabase.families()
         else "Segoe UI"
     )
+
+    print(f"[UI] Font: {font_family}")
 
     stylesheet = qss_path.read_text(encoding="utf-8")
     stylesheet = stylesheet.replace("@FONT@", font_family)
