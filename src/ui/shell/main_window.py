@@ -19,6 +19,11 @@ from ..history.history_ui_controller import HistoryUIController
 from ..workers.task_manager import TaskManager
 
 from .panel_layout import PanelLayout
+from ..settings.settings_panel import (
+    SettingsPanel,
+    DEFAULT_LANGUAGE_ENABLED
+)
+from ..settings.settings_store import SettingsStore
 from .sidebar_controller import SidebarController
 from .sidebar_navigation_controller import SidebarNavigationController
 from .layout_controller import LayoutController
@@ -57,6 +62,9 @@ class MainWindow:
         footer_controls = self.window.findChild(
             QWidget, "footerControls"
         )
+        settings_button = self.window.findChild(
+            QToolButton, "settingsButton"
+        )
 
         # 3. Kiểm tra widget
         if (
@@ -68,6 +76,7 @@ class MainWindow:
             or footer_controls is None
             or central_widget is None
             or favorites_button is None
+            or settings_button is None
         ):
             raise RuntimeError("Thiếu widget trong main_window.ui")
 
@@ -80,9 +89,25 @@ class MainWindow:
         self.bottom_nav_frame = bottom_nav_frame
         self.footer_controls = footer_controls
         self.central_widget = central_widget
+        self.settings_button = settings_button
 
         # 5. Khởi tạo các panel
         self.translation = TranslationPanel(self.content_host)
+
+        # Khởi tạo Settings
+        self.settings_store = SettingsStore()
+
+        self.settings = SettingsPanel(
+            parent=self.central_widget,
+            anchor=self.settings_button,
+            store=self.settings_store
+        )
+
+        # Áp dụng ngôn ngữ mặc định khi khởi động
+        if DEFAULT_LANGUAGE_ENABLED:
+            self.translation.language_controller.set_default_source(
+                self.settings_store.get_default_language()
+            )
 
         # Tạo vùng chứa Sidebar dùng chung
         self.sidebar_host = QStackedWidget(self.central_widget)
@@ -176,6 +201,13 @@ class MainWindow:
             parent=self.window
         )
 
+        # Cập nhật vị trí Settings khi thay đổi kích thước
+        self.layout_controller.resize_watcher.resized.connect(
+            lambda: QTimer.singleShot(
+                0, self.settings.reposition
+            )
+        )
+
         # Khởi tạo bộ quản lý tác vụ nền
         self.task_manager = TaskManager(parent=self.window)
 
@@ -204,6 +236,9 @@ class MainWindow:
             lambda: self.sidebar_navigation.toggle_panel(
                 self.favorites.widget
             )
+        )
+        self.settings_button.clicked.connect(
+            self.settings.toggle
         )
 
         self.close_history_button.clicked.connect(
