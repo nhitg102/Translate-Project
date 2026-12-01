@@ -224,3 +224,5 @@ __marimo__/
 data/*.db
 data/*.db-shm
 data/*.db-wal
+# Extra OCR worker and local app state
+.venv-vietocr/

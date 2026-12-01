@@ -6,7 +6,6 @@ from PySide6.QtCore import QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QColor, QCursor, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
-
 class ScreenRegionOverlay(QWidget):
     selected = Signal(object, QRect)  # cropped QPixmap, selected desktop QRect
     cancelled = Signal()
@@ -51,23 +50,32 @@ class ScreenRegionOverlay(QWidget):
     def paintEvent(self, event):
         if self._background is None:
             return
+
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        painter.setRenderHint(
+            QPainter.RenderHint.SmoothPixmapTransform
+        )
+
         painter.drawPixmap(self.rect(), self._background)
-        painter.fillRect(self.rect(), QColor(10, 15, 20, 165))
+        painter.fillRect(self.rect(), QColor(0, 0, 0, 80))
+
         selection = self._rect().intersected(self.rect())
+
         if selection.width() >= 2 and selection.height() >= 2:
-            # Ve lai nen sang ben trong vung chon.
             painter.save()
             painter.setClipRect(selection)
             painter.drawPixmap(self.rect(), self._background)
             painter.restore()
-            painter.setPen(QPen(QColor("#45bbff"), 2))
-            painter.drawRect(selection.adjusted(0, 0, -1, -1))
-        else:
-            painter.setPen(QColor("white"))
-            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
-                             "Kéo chuột để chọn vùng cần dịch — Esc để hủy")
+
+            # Viền tương phản trên cả nền sáng và nền tối
+            border = selection.adjusted(0, 0, -1, -1)
+
+            painter.setPen(QPen(QColor("#000000"), 3))
+            painter.drawRect(border)
+
+            painter.setPen(QPen(QColor("#FFFFFF"), 1))
+            painter.drawRect(border)
+
         painter.end()
 
     def mousePressEvent(self, event):

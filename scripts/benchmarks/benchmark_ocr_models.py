@@ -2,14 +2,14 @@
 
 Copy this file to Translate-Project/scripts/benchmark_ocr_models.py.
 Requires scripts/benchmark_ocr_stages.py with select_screen_region(delay, monitor_index).
-Run: python -m scripts.benchmark_ocr_models --delay 7 --runs 3
+Run: python -m scripts.benchmarks.benchmark_ocr_models --delay 7 --runs 3
 """
 import argparse
 import statistics
 import time
 
 from rapidocr import ModelType, RapidOCR
-from scripts.benchmark_ocr_stages import select_screen_region
+from scripts.benchmarks.benchmark_ocr_stages import select_screen_region
 
 
 def evaluate(label, model_type, image, runs):

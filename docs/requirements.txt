@@ -1,4 +1,0 @@
-# Legacy location of the MAIN app requirements. UTF-8 replacement for old UTF-16 copy.
-# Recommended: install from project root using -r requirements.txt.
-# The VietOCR worker is a separate environment: -r ../requirements-vietocr.txt
--r ../requirements.txt

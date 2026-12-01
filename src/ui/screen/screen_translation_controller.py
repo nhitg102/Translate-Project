@@ -129,7 +129,10 @@ class ScreenTranslationController(QObject):
                 continue
             self._ocr_busy = False
             if self._request_pair != self.language_getter():
-                self.popup.display("Đã đổi ngôn ngữ", "Hãy nhấn Ctrl+Shift+T để quét lại.")
+                self.popup.display(
+                    "Đã đổi ngôn ngữ",
+                    "Hãy sử dụng phím tắt để quét lại."
+                )
                 return
             if not result.get("ok"):
                 self.popup.display("OCR thất bại", result.get("error", "Lỗi không xác định."))
@@ -139,7 +142,7 @@ class ScreenTranslationController(QObject):
                 self.popup.display("Không tìm thấy chữ", "Thử chọn vùng lớn hơn hoặc ảnh rõ hơn.")
                 return
             self._source_text = text
-            self.popup.display("Đang dịch", text)
+            self.popup.display("Đang dịch", "Vui lòng chờ...")
             self._start_translation()
 
     def _start_translation(self):
@@ -164,7 +167,10 @@ class ScreenTranslationController(QObject):
             return
         self._translation_task_id = None
         if self._request_pair != self.language_getter():
-            self.popup.display("Đã đổi ngôn ngữ", "Hãy nhấn Ctrl+Shift+T để quét lại.")
+            self.popup.display(
+                "Đã đổi ngôn ngữ",
+                "Hãy sử dụng phím tắt để quét lại."
+            )
             return
         translated_text = str(translated_text)
         source, target = self._request_pair

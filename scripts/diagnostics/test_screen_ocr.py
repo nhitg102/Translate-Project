@@ -1,8 +1,8 @@
 """Thử capture + OCR màn hình trên Windows; mặc định KHÔNG gọi Azure.
 
 Ví dụ:
-  python -m scripts.test_screen_ocr --left 100 --top 100 --width 800 --height 300
-  python -m scripts.test_screen_ocr --left 100 --top 100 --width 800 --height 300 --translate
+  python -m scripts.diagnostics.test_screen_ocr --left 100 --top 100 --width 800 --height 300
+  python -m scripts.diagnostics.test_screen_ocr --left 100 --top 100 --width 800 --height 300 --translate
 """
 import argparse
 import time

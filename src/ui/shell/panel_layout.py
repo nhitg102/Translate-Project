@@ -128,7 +128,7 @@ class PanelLayout:
 
         # 2. Giữ panel gần mép trên khi cửa sổ lớn
         # Ở cửa sổ mặc định vẫn căn như trước
-        return max(0, min(31, remaining // 2))
+        return max(0, min(20, remaining // 2))
 
     def closed_positions(self):
         # Vị trí khi panel bên phải đóng

@@ -1,8 +1,8 @@
 """OCR image test. Only --translate makes a translation request to Azure.
 
 Usage:
-  python -m scripts.test_image_ocr "C:\\path\\to\\image.png"
-  python -m scripts.test_image_ocr "C:\\path\\to\\image.png" --translate
+  python -m scripts.diagnostics.test_image_ocr "C:\\path\\to\\image.png"
+  python -m scripts.diagnostics.test_image_ocr "C:\\path\\to\\image.png" --translate
 """
 import argparse
 

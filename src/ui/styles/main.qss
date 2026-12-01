@@ -1,0 +1,256 @@
+/* TNT Translate — light theme, QSS foundation.
+   Design guide: #1A90FF, #EDF6FF, #F37723, #D1D1D1, #F0F4F9, #FFFFFF.
+   @FONT@ and @ASSETS@ are resolved at startup. All rules are scoped to MainWindow.
+   ScreenRegionOverlay and ScreenTranslationPopup intentionally stay independent. */
+
+/* Shell & typography */
+#MainWindow, #MainWindow #centralwidget {
+    background-color: #FFFFFF;
+}
+#MainWindow QWidget {
+    font-family: "@FONT@";
+    font-size: 13px;
+    font-weight: 400;
+}
+#MainWindow QLabel {
+    color: #242424;
+    background: transparent;
+    border: none;
+}
+#MainWindow #headerFrame, #MainWindow #modeFrame,
+#MainWindow #contentHost, #MainWindow #bottomNavFrame {
+    background: transparent;
+    border: none;
+}
+#MainWindow #logoLabel { font-size: 22px; font-weight: bold; color: #171717; }
+#MainWindow #settingsButton {
+    color: #242424; background: transparent; border: 1px solid transparent;
+    border-radius: 8px; padding: 5px; font-size: 18px;
+}
+#MainWindow #settingsButton:hover { background: #EDF6FF; }
+#MainWindow #settingsButton:pressed { background: #BADEFF; }
+
+/* Translation modes — height and positioning stay with the UI layout. */
+#MainWindow #modeControls QToolButton {
+    color: #1A90FF; background-color: #FFFFFF; border: 1px solid #1A90FF;
+    border-radius: 18px; padding: 4px 13px 6px 13px; font-size: 15px; min-height: 22px;
+}
+#MainWindow #modeControls QToolButton:checked { background: #BADEFF; color: #075EAE; }
+#MainWindow #modeControls QToolButton:enabled:hover { background: #DCEEFF; color: #075EAE; }
+#MainWindow #modeControls QToolButton:checked:enabled:hover { background: #A6D4FF; color: #075EAE; }
+#MainWindow #modeControls QToolButton:enabled:pressed { background: #91C9FF; color: #075EAE; }
+#MainWindow #modeControls QToolButton:disabled { color: #9CA3AF; border-color: #D1D1D1; background: #F0F4F9; }
+
+/* Language controls: checked state belongs to the language controller. */
+#MainWindow #sourceLanguageBar, #MainWindow #targetLanguageBar {
+    background: transparent; border: none;
+}
+#MainWindow #sourceLanguageBar QToolButton,
+#MainWindow #targetLanguageBar QToolButton {
+    color: #242424; background: transparent; border: none;
+    border-bottom: 2px solid transparent; padding: 5px 10px; font-size: 16px;
+}
+#MainWindow #sourceLanguageBar QToolButton:checked,
+#MainWindow #targetLanguageBar QToolButton:checked {
+    color: #1A90FF; border-bottom-color: #1A90FF; font-weight: 500;
+}
+#MainWindow #sourceLanguageBar QToolButton:enabled:hover,
+#MainWindow #targetLanguageBar QToolButton:enabled:hover {
+    background-color: #EDF6FF; color: #1479D0;
+}
+#MainWindow #sourceLanguageBar QToolButton:checked:enabled:hover,
+#MainWindow #targetLanguageBar QToolButton:checked:enabled:hover {
+    background-color: #EDF6FF; color: #1A90FF; border-bottom-color: #1A90FF;
+}
+#MainWindow #sourceLanguageBar QToolButton:enabled:pressed,
+#MainWindow #targetLanguageBar QToolButton:enabled:pressed { background-color: #DCEEFF; }
+#MainWindow #sourceLanguageBar QToolButton:disabled,
+#MainWindow #targetLanguageBar QToolButton:disabled { color: #9CA3AF; }
+
+/* Input and output: one visible outer frame, no nested editor frame. */
+#MainWindow #inputContainer {
+    background-color: #FFFFFF; border: 1px solid #D1D1D1; border-radius: 20px;
+}
+#MainWindow #resultContainer {
+    background-color: #F0F4F9; border: 1px solid #F0F4F9; border-radius: 20px;
+}
+#MainWindow #inputStack, #MainWindow #outputStack,
+#MainWindow #textInputPage, #MainWindow #textOutputPage,
+#MainWindow #imageInputPage, #MainWindow #imageOutputPage,
+#MainWindow #documentInputPage, #MainWindow #documentOutputPage,
+#MainWindow #imagePreviewStack, #MainWindow #documentFileStack,
+#MainWindow #imageEmptyPage, #MainWindow #imageSelectedPage,
+#MainWindow #documentEmptyPage, #MainWindow #documentSelectedPage,
+#MainWindow #documentResultInfo { background: transparent; border: none; }
+#MainWindow #inputText, #MainWindow #resultText, #MainWindow #imageResultText {
+    background: transparent; border: none; color: #242424;
+    font-size: 15px; padding: 12px; placeholder-text-color: #8A8A8A;
+    selection-background-color: #BADEFF; selection-color: #242424;
+}
+#MainWindow #wordCountLabel { color: #777777; font-size: 11px; }
+#MainWindow #imageEmptyTitle, #MainWindow #documentInputTitle,
+#MainWindow #documentSelectedTitle, #MainWindow #documentOutputTitle {
+    font-size: 16px; font-weight: 500;
+}
+#MainWindow #imageEmptyHint, #MainWindow #documentInputHint,
+#MainWindow #documentSizeLabel, #MainWindow #documentResultSizeLabel,
+#MainWindow #documentStatusLabel { color: #777777; font-size: 12px; }
+#MainWindow #imageFileLabel, #MainWindow #documentFileLabel,
+#MainWindow #documentResultLabel { font-weight: 500; }
+
+/* Shared action buttons. Geometry stays with UI layouts. */
+#MainWindow QPushButton {
+    background: #FFFFFF; color: #242424; border: 1px solid #D1D1D1;
+    border-radius: 7px; padding: 5px 10px;
+}
+#MainWindow QPushButton:hover { background: #EDF6FF; border-color: #1A90FF; }
+#MainWindow QPushButton:pressed { background: #BADEFF; }
+#MainWindow #translateButton, #MainWindow #imageTranslateButton,
+#MainWindow #documentTranslateButton, #MainWindow #documentSaveButton,
+#MainWindow #saveButton {
+    background: #1A90FF; color: #FFFFFF; border: 1px solid #1A90FF; font-weight: 500;
+}
+#MainWindow #translateButton:hover, #MainWindow #imageTranslateButton:hover,
+#MainWindow #documentTranslateButton:hover, #MainWindow #documentSaveButton:hover,
+#MainWindow #saveButton:hover { background: #087DE8; border-color: #087DE8; }
+#MainWindow #translateButton:pressed, #MainWindow #imageTranslateButton:pressed,
+#MainWindow #documentTranslateButton:pressed, #MainWindow #documentSaveButton:pressed,
+#MainWindow #saveButton:pressed { background: #0868C1; border-color: #0868C1; }
+#MainWindow #clearButton, #MainWindow #imageClearButton, #MainWindow #documentClearButton {
+    background: transparent; color: #686868; border: 1px solid transparent;
+}
+#MainWindow #clearButton:hover, #MainWindow #imageClearButton:hover,
+#MainWindow #documentClearButton:hover { background: #F0F4F9; color: #242424; }
+#MainWindow QPushButton:disabled,
+#MainWindow #translateButton:disabled, #MainWindow #imageTranslateButton:disabled,
+#MainWindow #documentTranslateButton:disabled, #MainWindow #documentSaveButton:disabled,
+#MainWindow #saveButton:disabled, #MainWindow #clearButton:disabled,
+#MainWindow #imageClearButton:disabled, #MainWindow #documentClearButton:disabled {
+    background: #F0F4F9; color: #9CA3AF; border: 1px solid #E0E3E8;
+}
+#MainWindow QPushButton:focus { border-color: #1A90FF; }
+
+/* Footer — icons and active Sidebar state will be bound separately. */
+#MainWindow #historyButton, #MainWindow #favoritesButton {
+    background: #FFFFFF; border: 1px solid #D1D1D1; border-radius: 29px;
+    color: #242424; font-size: 22px; padding: 0;
+}
+#MainWindow #historyButton[sidebarActive="true"], #MainWindow #favoritesButton[sidebarActive="true"] { background: #BADEFF; color: #1A90FF; border-color: #1A90FF; }
+#MainWindow #historyLabel, #MainWindow #favoritesLabel { font-size: 12px; }
+
+/* Sidebar surfaces & shared search field */
+#MainWindow #historyPanel, #MainWindow #favoritesPanel {
+    background-color: #FFFFFF; border: 1px solid #D1D1D1; border-radius: 16px;
+}
+#MainWindow #historyStack, #MainWindow #historyListPage, #MainWindow #historyDetailPage,
+#MainWindow #historyHeader, #MainWindow #favoritesHeader,
+#MainWindow #historyScrollArea, #MainWindow #favoritesScrollArea,
+#MainWindow #historyListContainer, #MainWindow #favoritesListContainer,
+#MainWindow #historyScrollArea > QWidget, #MainWindow #favoritesScrollArea > QWidget,
+#MainWindow #emptyState { background: transparent; border: none; }
+#MainWindow #historyTitle, #MainWindow #favoritesTitle {
+    font-size: 20px; font-weight: 500;
+}
+#MainWindow #settingsTitle { font-size: 17px; font-weight: 500; }
+#MainWindow #closeHistoryButton, #MainWindow #closeFavoritesButton, #MainWindow #closeSettingsButton {
+    color: #8A8A8A; background: transparent; border: none; border-radius: 6px; padding: 4px;
+}
+#MainWindow #closeHistoryButton:hover, #MainWindow #closeFavoritesButton:hover,
+#MainWindow #closeSettingsButton:hover { background: #F0F4F9; color: #242424; }
+#MainWindow #historySearchInput {
+    background: #FFFFFF; color: #242424; border: 1px solid #D1D1D1;
+    border-radius: 10px; padding: 6px 9px; margin-right: 6px;
+    placeholder-text-color: #8A8A8A;
+    selection-background-color: #BADEFF; selection-color: #242424;
+}
+#MainWindow #historySearchInput:focus { border-color: #1A90FF; }
+#MainWindow #emptyMessageLabel { color: #777777; font-size: 12px; }
+
+/* TranslationCard shared by History and Favorites. */
+#MainWindow #translationCard { background: #EDF6FF; border: none; border-radius: 16px; }
+#MainWindow #cardHeader, #MainWindow #cardBody, #MainWindow #cardFooter,
+#MainWindow #cardContentScrollArea, #MainWindow #cardContentScrollArea > QWidget {
+    background: transparent; border: none;
+}
+#MainWindow #directionLabel { font-weight: 500; }
+#MainWindow #sourceTextLabel { color: #242424; }
+#MainWindow #translatedTextLabel { color: #626A73; }
+#MainWindow #dateLabel { color: #1479D0; font-size: 11px; }
+#MainWindow #favoriteButton, #MainWindow #deleteButton {
+    color: #242424; background: transparent; border: none; border-radius: 6px; padding: 3px;
+    font-size: 16px;
+}
+#MainWindow #favoriteButton:checked { color: #F37723; }
+#MainWindow #favoriteButton:hover, #MainWindow #deleteButton:hover { background: #DCEEFF; }
+#MainWindow #deleteButton:hover { color: #B42318; }
+#MainWindow #favoriteButton:disabled, #MainWindow #deleteButton:disabled { color: #9CA3AF; }
+
+/* Compact scrollbars. Only main-window descendants, never screen overlay. */
+#MainWindow QScrollBar:vertical { width: 8px; background: transparent; margin: 0; }
+#MainWindow QScrollBar::handle:vertical { background: #C3CDD8; border-radius: 4px; min-height: 20px; }
+#MainWindow QScrollBar::handle:vertical:hover { background: #95ACC3; }
+#MainWindow QScrollBar::add-line:vertical, #MainWindow QScrollBar::sub-line:vertical { height: 0; }
+#MainWindow QScrollBar::add-page:vertical, #MainWindow QScrollBar::sub-page:vertical { background: transparent; }
+
+/* List scrollbars reserve a narrow, stable gutter. Search uses the same 6px gutter. */
+#MainWindow QScrollBar#historyListVerticalBar:vertical,
+#MainWindow QScrollBar#favoritesListVerticalBar:vertical { width: 6px; }
+#MainWindow QScrollBar#historyListVerticalBar::handle:vertical,
+#MainWindow QScrollBar#favoritesListVerticalBar::handle:vertical {
+    margin-left: 2px; border-radius: 2px;
+}
+#MainWindow QScrollBar#historyListVerticalBar::handle:vertical:disabled,
+#MainWindow QScrollBar#favoritesListVerticalBar::handle:vertical:disabled {
+    background: transparent;
+}
+
+/* Settings: floating panel stays opaque. */
+#MainWindow #settingsPanel { background: #FFFFFF; border: 1px solid #D1D1D1; border-radius: 16px; }
+#MainWindow #settingsHeader, #MainWindow #settingsContent,
+#MainWindow #settingsFooter, #MainWindow #defaultLanguageRow,
+#MainWindow #allowBackgroundRow, #MainWindow #hotkeyRow { background: transparent; }
+#MainWindow #settingsPanel QComboBox {
+    background: #EDF6FF; color: #242424; border: 1px solid #D1D1D1; border-radius: 7px;
+    padding: 3px 7px;
+}
+#MainWindow #settingsPanel QComboBox { padding-right: 23px; }
+#MainWindow #settingsPanel QComboBox::drop-down { width: 20px; border: none; }
+#MainWindow #settingsPanel QComboBox::down-arrow { image: url("@ASSETS@/icons/chevron_down.png"); width: 12px; height: 12px; }
+#MainWindow #settingsPanel QComboBox:hover, #MainWindow #settingsPanel QComboBox:focus { border-color: #1A90FF; }
+#MainWindow #settingsPanel QComboBox QAbstractItemView {
+    background: #FFFFFF; color: #242424; border: 1px solid #D1D1D1;
+    selection-background-color: #BADEFF; selection-color: #242424;
+}
+#MainWindow #hotkeyEdit { background: transparent; border: none; padding: 0; }
+#MainWindow #hotkeyEdit QLineEdit {
+    background: #EDF6FF; color: #242424; border: 1px solid #D1D1D1;
+    border-radius: 7px; padding: 3px 7px;
+    placeholder-text-color: #777777;
+}
+#MainWindow #hotkeyEdit QLineEdit:focus { border-color: #1A90FF; }
+#MainWindow #separatorLine { background: #D1D1D1; border: none; max-height: 1px; }
+
+/* Message boxes only: dark surface, light readable text. Native QMenu stays unchanged. */
+QMessageBox, #MainWindow QMessageBox {
+    background-color: #202020;
+    color: #F5F5F5;
+}
+QMessageBox QLabel, #MainWindow QMessageBox QLabel {
+    background: transparent;
+    color: #F5F5F5;
+}
+QMessageBox QPushButton, #MainWindow QMessageBox QPushButton {
+    background: #303030; color: #F5F5F5;
+    border: 1px solid #646464; border-radius: 7px;
+    padding: 5px 12px; min-width: 48px;
+}
+QMessageBox QPushButton:hover, #MainWindow QMessageBox QPushButton:hover {
+    background: #414141; border-color: #1A90FF;
+}
+QMessageBox QPushButton:pressed, #MainWindow QMessageBox QPushButton:pressed {
+    background: #164C7A; border-color: #1A90FF;
+}
+QMessageBox QPushButton:focus, #MainWindow QMessageBox QPushButton:focus { border-color: #1A90FF; }
+QMessageBox QPushButton:disabled, #MainWindow QMessageBox QPushButton:disabled {
+    background: #303030; color: #999999; border-color: #505050;
+}
