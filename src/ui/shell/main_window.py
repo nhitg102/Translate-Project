@@ -32,6 +32,7 @@ from .sidebar_navigation_controller import SidebarNavigationController
 from .layout_controller import LayoutController
 
 from src.ui.image_translation_controller import ImageTranslationController
+from src.ui.document_translation_controller import DocumentTranslationController
 from src.ui.screen.global_hotkey import GlobalScreenHotkey
 from src.ui.screen.screen_translation_controller import ScreenTranslationController
 
@@ -272,6 +273,12 @@ class MainWindow:
             panel=self.translation,
             task_manager=self.task_manager,
             translation_manager=self.translation_controller.manager,
+            parent=self.window
+        )
+
+        # Khởi tạo chức năng quản lý tài liệu
+        self.document_controller = DocumentTranslationController(
+            panel=self.translation,
             parent=self.window
         )
 
