@@ -70,7 +70,7 @@
      </property>
      <layout class="QVBoxLayout" name="verticalLayout">
       <property name="spacing">
-       <number>8</number>
+       <number>0</number>
       </property>
       <property name="leftMargin">
        <number>0</number>
@@ -87,6 +87,18 @@
          <enum>QFrame::Shadow::Raised</enum>
         </property>
         <layout class="QHBoxLayout" name="horizontalLayout_2">
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>2</number>
+         </property>
+         <property name="leftMargin">
+          <number>22</number>
+         </property>
          <item>
           <widget class="QToolButton" name="sourceEnglishButton">
            <property name="text">
@@ -189,9 +201,6 @@
              </property>
              <item>
               <widget class="QTextEdit" name="inputText">
-               <property name="styleSheet">
-                <string notr="true">padding: 12px;</string>
-               </property>
                <property name="acceptRichText">
                 <bool>false</bool>
                </property>
@@ -780,7 +789,7 @@
      </property>
      <layout class="QVBoxLayout" name="verticalLayout_2">
       <property name="spacing">
-       <number>8</number>
+       <number>0</number>
       </property>
       <property name="leftMargin">
        <number>0</number>
@@ -797,6 +806,18 @@
          <enum>QFrame::Shadow::Raised</enum>
         </property>
         <layout class="QHBoxLayout" name="horizontalLayout_3">
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>2</number>
+         </property>
+         <property name="leftMargin">
+          <number>22</number>
+         </property>
          <item>
           <widget class="QToolButton" name="targetEnglishButton">
            <property name="text">
@@ -899,9 +920,6 @@
              </property>
              <item>
               <widget class="QTextEdit" name="resultText">
-               <property name="styleSheet">
-                <string notr="true">padding: 12px;</string>
-               </property>
                <property name="readOnly">
                 <bool>true</bool>
                </property>
@@ -934,9 +952,6 @@
              </property>
              <item>
               <widget class="QPlainTextEdit" name="imageResultText">
-               <property name="styleSheet">
-                <string notr="true">padding: 12px;</string>
-               </property>
                <property name="readOnly">
                 <bool>true</bool>
                </property>

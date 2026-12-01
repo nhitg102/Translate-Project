@@ -1,5 +1,8 @@
 import sys
 
+from pathlib import Path
+from PySide6.QtGui import QFontDatabase
+
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
     QApplication,
@@ -12,7 +15,7 @@ from PySide6.QtWidgets import (
     QButtonGroup
 )
 
-from ..shared.ui_loader import load_ui
+from ..shared.ui_loader import load_ui, bind_sidebar_icons
 from ..translation.translation_panel import TranslationPanel
 from ..translation.translation_controller import TranslationUIController
 from ..history.history_panel import HistoryPanel
@@ -179,14 +182,6 @@ class MainWindow:
 
         # 8. Thiết lập giao diện ban đầu
 
-        # QSS tạm thời để kiểm tra viền HistoryPanel
-        self.history.widget.setStyleSheet("""
-            QWidget#historyPanel {
-                background-color: #353535;
-                border: 1px solid #808080;
-            }
-        """)
-
         # 9. Khởi tạo SidebarController
         self.sidebar_controller = SidebarController(
             translation_widget=self.translation.widget,
@@ -284,6 +279,16 @@ class MainWindow:
 
         # Khởi tạo chuyển đổi các mode
         self._setup_translation_modes()
+
+        # Đồng bộ icon với trạng thái Sidebar
+        bind_sidebar_icons(
+            history_button=self.history_button,
+            favorites_button=self.favorites_button,
+            sidebar_host=self.sidebar_host,
+            sidebar_controller=self.sidebar_controller,
+            history_panel=self.history.widget,
+            favorites_panel=self.favorites.widget
+        )
 
         # Khởi tạo chức năng dịch màn hình
         self.screen_controller = ScreenTranslationController(
@@ -422,6 +427,25 @@ class MainWindow:
 
 def main():
     app = QApplication(sys.argv)
+
+    # Nạp Design System
+    ui_dir = Path(__file__).resolve().parents[1]
+    qss_path = ui_dir / "styles" / "main.qss"
+    assets_dir = ui_dir / "assets"
+
+    font_family = (
+        "Inter"
+        if "Inter" in QFontDatabase.families()
+        else "Segoe UI"
+    )
+
+    stylesheet = qss_path.read_text(encoding="utf-8")
+    stylesheet = stylesheet.replace("@FONT@", font_family)
+    stylesheet = stylesheet.replace(
+        "@ASSETS@", assets_dir.as_posix()
+    )
+
+    app.setStyleSheet(stylesheet)
 
     # 1. Không tự thoát khi cửa sổ cuối đóng
     app.setQuitOnLastWindowClosed(False)
