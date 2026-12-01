@@ -1,5 +1,10 @@
 from PySide6.QtCore import QObject, Signal
-from PySide6.QtWidgets import QTextEdit, QPushButton, QLabel
+from PySide6.QtWidgets import (
+    QTextEdit,
+    QPushButton,
+    QLabel,
+    QStackedWidget
+)
 
 from ..shared.ui_loader import load_ui
 
@@ -21,6 +26,19 @@ class TranslationPanel(QObject):
         clear_button = self.widget.findChild(QPushButton, "clearButton")
         translate_button = self.widget.findChild(QPushButton, "translateButton")
         word_count_label = self.widget.findChild(QLabel, "wordCountLabel")
+        # Tìm hai Stack chứa nội dung theo mode
+        input_stack = self.widget.findChild(
+            QStackedWidget, "inputStack"
+        )
+        output_stack = self.widget.findChild(
+            QStackedWidget, "outputStack"
+        )
+
+        if input_stack is None or output_stack is None:
+            raise RuntimeError("Thiếu Stack trong translation_panel.ui")
+
+        if input_stack.count() != 3 or output_stack.count() != 3:
+            raise RuntimeError("Mỗi Stack phải có đủ ba mode")
 
         # Kiểm tra widget có tồn tại không
         if (
@@ -37,6 +55,8 @@ class TranslationPanel(QObject):
             )
 
         # Lưu các widget
+        self.input_stack = input_stack
+        self.output_stack = output_stack
         self.input_text = input_text
         self.result_text = result_text
         self.clear_button = clear_button
@@ -62,6 +82,13 @@ class TranslationPanel(QObject):
         )
 
         self._update_word_count()
+
+    def set_mode(self, index: int) -> None:
+        if index not in (0, 1, 2):
+            raise ValueError("Mode dịch không hợp lệ")
+
+        self.input_stack.setCurrentIndex(index)
+        self.output_stack.setCurrentIndex(index)
 
     # Hiển thị các trạng thái dịch
     def show_loading(self):

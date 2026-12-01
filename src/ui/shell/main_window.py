@@ -8,7 +8,8 @@ from PySide6.QtWidgets import (
     QToolButton,
     QStackedWidget,
     QMainWindow,
-    QVBoxLayout
+    QVBoxLayout,
+    QButtonGroup
 )
 
 from ..shared.ui_loader import load_ui
@@ -30,7 +31,7 @@ from .sidebar_controller import SidebarController
 from .sidebar_navigation_controller import SidebarNavigationController
 from .layout_controller import LayoutController
 
-from src.ui.ocr_image_dialog import OCRImageDialog
+from src.ui.image_translation_controller import ImageTranslationController
 from src.ui.screen.global_hotkey import GlobalScreenHotkey
 from src.ui.screen.screen_translation_controller import ScreenTranslationController
 
@@ -266,28 +267,26 @@ class MainWindow:
             self._sync_sidebar_search
         )
 
-        # OCR dung chung chieu dich cua TranslationPanel.
-        # MainWindow la wrapper, cua so Qt thuc su la self.window.
-        self.ocr_image_dialog = OCRImageDialog(
-            parent=self.window,
-            language_getter=self.translation.language_controller.get_languages,
+        # Khởi tạo chức năng dịch hình ảnh
+        self.image_controller = ImageTranslationController(
+            panel=self.translation,
+            task_manager=self.task_manager,
+            translation_manager=self.translation_controller.manager,
+            parent=self.window
         )
-        self.translation.language_controller.direction_changed.connect(
-            self.ocr_image_dialog.on_language_changed
-        )
-        ocr_menu = self.window.menuBar().addMenu("OCR")
-        ocr_action = ocr_menu.addAction("Nhận diện và dịch ảnh")
-        ocr_action.triggered.connect(self.ocr_image_dialog.show)
 
-        # Nut "Hinh anh" co san trong main_window.ui truoc day chua co handler.
-        # Click vao nut se mo dialog OCR va hop thoai chon anh ngay lap tuc.
-        image_mode_button = self.window.findChild(
-            QToolButton, "imageModeButton"
+        # Khởi tạo chuyển đổi các mode
+        self._setup_translation_modes()
+
+        # Giữ menu OCR tạm thời
+        ocr_menu = self.window.menuBar().addMenu("OCR")
+
+        ocr_action = ocr_menu.addAction(
+            "Nhận diện và dịch ảnh"
         )
-        if image_mode_button is None:
-            raise RuntimeError("Thieu imageModeButton trong main_window.ui")
-        self.image_mode_button = image_mode_button
-        self.image_mode_button.clicked.connect(self.open_image_mode)
+        ocr_action.triggered.connect(
+            self._open_image_mode
+        )
 
         # Hotkey Ctrl+Shift+T -> chon vung -> OCR -> dich -> popup.
         # Dung trung LanguageController, TaskManager, TranslationManager va History.
@@ -345,6 +344,7 @@ class MainWindow:
 
         app.aboutToQuit.connect(self.global_screen_hotkey.stop)
         app.aboutToQuit.connect(self.screen_controller.close)
+        app.aboutToQuit.connect(self.image_controller.close)
 
     def _on_screen_hotkey(self) -> None:
         # Không kích hoạt Overlay khi đang mở Settings
@@ -353,16 +353,48 @@ class MainWindow:
 
         self.screen_controller.start_selection()
 
-    def open_image_mode(self):
-        """Mo chon anh tu nut Hinh anh tren giao dien chinh."""
-        # Nut mode trong .ui la checkable, nhung hien tai chua doi trang mode.
-        # Tra ve unchecked de khong tao hai mode active cung luc.
-        self.image_mode_button.setChecked(False)
-        self.ocr_image_dialog.show()
-        self.ocr_image_dialog.raise_()
-        self.ocr_image_dialog.activateWindow()
-        # Doi den event loop tiep theo de dialog hien ra truoc khi mo file picker.
-        QTimer.singleShot(0, self.ocr_image_dialog.choose_image)
+    def _setup_translation_modes(self) -> None:
+        # 1. Tìm các nút chuyển mode
+        text_button = self.window.findChild(
+            QToolButton, "textModeButton"
+        )
+        image_button = self.window.findChild(
+            QToolButton, "imageModeButton"
+        )
+        document_button = self.window.findChild(
+            QToolButton, "documentModeButton"
+        )
+
+        if (
+            text_button is None
+            or image_button is None
+            or document_button is None
+        ):
+            raise RuntimeError("Thiếu nút chuyển mode")
+
+        # 2. Tạo nhóm nút loại trừ lẫn nhau
+        self.mode_group = QButtonGroup(self.window)
+        self.mode_group.setExclusive(True)
+
+        self.mode_group.addButton(text_button, 0)
+        self.mode_group.addButton(image_button, 1)
+        self.mode_group.addButton(document_button, 2)
+
+        # 3. Kết nối chuyển mode
+        self.mode_group.idClicked.connect(
+            self.translation.set_mode
+        )
+
+        # 4. Mode mặc định
+        text_button.setChecked(True)
+        self.translation.set_mode(0)
+
+    def _open_image_mode(self) -> None:
+        button = self.mode_group.button(1)
+
+        if button is not None:
+            button.click()
+            self.image_controller.choose_image()
 
     def _sync_sidebar_search(self, index: int) -> None:
         # 1. Xác định panel đang được hiển thị
