@@ -278,50 +278,24 @@ class MainWindow:
         # Khởi tạo chuyển đổi các mode
         self._setup_translation_modes()
 
-        # Giữ menu OCR tạm thời
-        ocr_menu = self.window.menuBar().addMenu("OCR")
-
-        ocr_action = ocr_menu.addAction(
-            "Nhận diện và dịch ảnh"
-        )
-        ocr_action.triggered.connect(
-            self._open_image_mode
-        )
-
-        # Hotkey Ctrl+Shift+T -> chon vung -> OCR -> dich -> popup.
-        # Dung trung LanguageController, TaskManager, TranslationManager va History.
+        # Khởi tạo chức năng dịch màn hình
         self.screen_controller = ScreenTranslationController(
             language_getter=self.translation.language_controller.get_languages,
             task_manager=self.task_manager,
             translation_manager=self.translation_controller.manager,
             parent=self.window,
         )
+
         self.screen_controller.translation_completed.connect(
             self.history_controller._save_translation
         )
 
-        # Menu dự phòng khi không sử dụng được Hotkey
-        screen_action = ocr_menu.addAction(
-            "Quét và dịch vùng màn hình"
-        )
-
-        screen_action.triggered.connect(
-            self.screen_controller.start_selection
-        )
-
-        # Kết nối Hotkey với chức năng dịch màn hình
+        # Chỉ truy cập dịch màn hình thông qua Hotkey
         self.global_screen_hotkey.triggered.connect(
             self._on_screen_hotkey
         )
 
-        # Cập nhật nội dung menu khi đổi Hotkey
-        self.global_screen_hotkey.shortcut_changed.connect(
-            lambda shortcut: screen_action.setText(
-                f"Quét và dịch vùng màn hình ({shortcut})"
-            )
-        )
-
-        # Đọc Hotkey đã lưu và đăng ký khi khởi động
+        # Đọc và đăng ký Hotkey đã lưu
         shortcut = (
             self.settings_store.get_hotkey()
             if HOTKEY_ENABLED
@@ -333,7 +307,7 @@ class MainWindow:
 
             self.window.statusBar().showMessage(
                 self.global_screen_hotkey.error_message
-                + " Dùng menu OCR để quét vùng màn hình.",
+                + " Hãy đổi Hotkey trong Cài đặt.",
                 10000
             )
 
@@ -388,13 +362,6 @@ class MainWindow:
         # 4. Mode mặc định
         text_button.setChecked(True)
         self.translation.set_mode(0)
-
-    def _open_image_mode(self) -> None:
-        button = self.mode_group.button(1)
-
-        if button is not None:
-            button.click()
-            self.image_controller.choose_image()
 
     def _sync_sidebar_search(self, index: int) -> None:
         # 1. Xác định panel đang được hiển thị

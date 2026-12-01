@@ -142,7 +142,7 @@ class ScreenTranslationController(QObject):
                 self.popup.display("Không tìm thấy chữ", "Thử chọn vùng lớn hơn hoặc ảnh rõ hơn.")
                 return
             self._source_text = text
-            self.popup.display("Đang dịch", text)
+            self.popup.display("Đang dịch", "Vui lòng chờ...")
             self._start_translation()
 
     def _start_translation(self):
