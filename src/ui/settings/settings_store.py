@@ -1,4 +1,5 @@
 from PySide6.QtCore import QSettings
+from ..screen.global_hotkey import DEFAULT_HOTKEY
 
 class SettingsStore:
     DEFAULT_LANGUAGE = "en"
@@ -25,5 +26,24 @@ class SettingsStore:
         self.settings.setValue(
             "translation/default_language",
             language
+        )
+        self.settings.sync()
+
+    def get_hotkey(self) -> str:
+        shortcut = self.settings.value(
+            "screen/hotkey",
+            DEFAULT_HOTKEY,
+            type=str
+        )
+
+        if isinstance(shortcut, str) and shortcut:
+            return shortcut
+
+        return DEFAULT_HOTKEY
+
+    def set_hotkey(self, shortcut: str) -> None:
+        self.settings.setValue(
+            "screen/hotkey",
+            shortcut
         )
         self.settings.sync()

@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QToolButton,
     QStackedWidget,
+    QMainWindow,
     QVBoxLayout
 )
 
@@ -21,7 +22,8 @@ from ..workers.task_manager import TaskManager
 from .panel_layout import PanelLayout
 from ..settings.settings_panel import (
     SettingsPanel,
-    DEFAULT_LANGUAGE_ENABLED
+    DEFAULT_LANGUAGE_ENABLED,
+    HOTKEY_ENABLED
 )
 from ..settings.settings_store import SettingsStore
 from .sidebar_controller import SidebarController
@@ -35,7 +37,14 @@ from src.ui.screen.screen_translation_controller import ScreenTranslationControl
 class MainWindow:
     def __init__(self):
         # 1. Nạp giao diện chính
-        self.window = load_ui("main_window.ui")
+        window = load_ui("main_window.ui")
+
+        if not isinstance(window, QMainWindow):
+            raise RuntimeError(
+                "main_window.ui phải có kiểu QMainWindow"
+            )
+
+        self.window = window
 
         # 2. Tìm các widget trong MainWindow
         central_widget = self.window.findChild(
@@ -97,10 +106,15 @@ class MainWindow:
         # Khởi tạo Settings
         self.settings_store = SettingsStore()
 
+        self.global_screen_hotkey = GlobalScreenHotkey(
+            parent=self.window
+        )
+
         self.settings = SettingsPanel(
             parent=self.central_widget,
             anchor=self.settings_button,
-            store=self.settings_store
+            store=self.settings_store,
+            hotkey=self.global_screen_hotkey
         )
 
         # Áp dụng ngôn ngữ mặc định khi khởi động
@@ -267,11 +281,12 @@ class MainWindow:
 
         # Nut "Hinh anh" co san trong main_window.ui truoc day chua co handler.
         # Click vao nut se mo dialog OCR va hop thoai chon anh ngay lap tuc.
-        self.image_mode_button = self.window.findChild(
+        image_mode_button = self.window.findChild(
             QToolButton, "imageModeButton"
         )
-        if self.image_mode_button is None:
+        if image_mode_button is None:
             raise RuntimeError("Thieu imageModeButton trong main_window.ui")
+        self.image_mode_button = image_mode_button
         self.image_mode_button.clicked.connect(self.open_image_mode)
 
         # Hotkey Ctrl+Shift+T -> chon vung -> OCR -> dich -> popup.
@@ -285,19 +300,58 @@ class MainWindow:
         self.screen_controller.translation_completed.connect(
             self.history_controller._save_translation
         )
-        screen_action = ocr_menu.addAction("Quét và dịch vùng màn hình (Ctrl+Shift+T)")
-        screen_action.triggered.connect(self.screen_controller.start_selection)
-        self.global_screen_hotkey = GlobalScreenHotkey(parent=self.window)
-        self.global_screen_hotkey.triggered.connect(self.screen_controller.start_selection)
-        if not self.global_screen_hotkey.start():
+
+        # Menu dự phòng khi không sử dụng được Hotkey
+        screen_action = ocr_menu.addAction(
+            "Quét và dịch vùng màn hình"
+        )
+
+        screen_action.triggered.connect(
+            self.screen_controller.start_selection
+        )
+
+        # Kết nối Hotkey với chức năng dịch màn hình
+        self.global_screen_hotkey.triggered.connect(
+            self._on_screen_hotkey
+        )
+
+        # Cập nhật nội dung menu khi đổi Hotkey
+        self.global_screen_hotkey.shortcut_changed.connect(
+            lambda shortcut: screen_action.setText(
+                f"Quét và dịch vùng màn hình ({shortcut})"
+            )
+        )
+
+        # Đọc Hotkey đã lưu và đăng ký khi khởi động
+        shortcut = (
+            self.settings_store.get_hotkey()
+            if HOTKEY_ENABLED
+            else None
+        )
+
+        if not self.global_screen_hotkey.start(shortcut):
             print("[HOTKEY]", self.global_screen_hotkey.error_message)
+
             self.window.statusBar().showMessage(
-                "Ctrl+Shift+T đang bận; dùng menu OCR → Quét và dịch vùng màn hình", 10000
+                self.global_screen_hotkey.error_message
+                + " Dùng menu OCR để quét vùng màn hình.",
+                10000
             )
 
         app = QApplication.instance()
+
+        if app is None:
+            raise RuntimeError("QApplication chưa được khởi tạo")
+
         app.aboutToQuit.connect(self.global_screen_hotkey.stop)
         app.aboutToQuit.connect(self.screen_controller.close)
+
+    def _on_screen_hotkey(self) -> None:
+        # Không kích hoạt Overlay khi đang mở Settings
+        if self.settings.widget.isVisible():
+            return
+
+        self.screen_controller.start_selection()
 
     def open_image_mode(self):
         """Mo chon anh tu nut Hinh anh tren giao dien chinh."""

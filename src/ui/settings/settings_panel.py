@@ -7,16 +7,21 @@ from PySide6.QtWidgets import (
     QToolButton,
     QPushButton,
     QComboBox,
-    QKeySequenceEdit
+    QKeySequenceEdit,
+    QMessageBox
 )
 
+from ..screen.global_hotkey import (
+    GlobalScreenHotkey,
+    DEFAULT_HOTKEY
+)
 from ..shared.ui_loader import load_ui
 from .settings_store import SettingsStore
 
 # Feature Flags
 DEFAULT_LANGUAGE_ENABLED = True
 ALLOW_BACKGROUND_ENABLED = False
-HOTKEY_ENABLED = False
+HOTKEY_ENABLED = True
 
 WidgetType = TypeVar("WidgetType", bound=QWidget)
 
@@ -25,13 +30,15 @@ class SettingsPanel:
         self,
         parent: QWidget,
         anchor: QToolButton,
-        store: SettingsStore
+        store: SettingsStore,
+        hotkey: GlobalScreenHotkey
     ):
         # 1. Nạp giao diện và lưu thành phần hỗ trợ
         self.widget = load_ui("settings_panel.ui", parent)
         self.parent = parent
         self.anchor = anchor
         self.store = store
+        self.hotkey = hotkey
 
         # Đảm bảo panel che nội dung phía sau
         self.widget.setAutoFillBackground(True)
@@ -82,8 +89,15 @@ class SettingsPanel:
             HOTKEY_ENABLED
         )
 
+        self.hotkey_edit.setMaximumSequenceLength(1)
+
         self.hotkey_edit.setKeySequence(
-            QKeySequence("Ctrl+Shift+T")
+            QKeySequence(DEFAULT_HOTKEY)
+        )
+
+        self.hotkey_edit.setToolTip(
+            "Ctrl hoặc Alt kết hợp với chữ cái "
+            "hoặc chữ số. Có thể kết hợp thêm Shift."
         )
 
         # 5. Kết nối sự kiện
@@ -116,13 +130,39 @@ class SettingsPanel:
             0 if language == "en" else 1
         )
 
+        if HOTKEY_ENABLED:
+            self.hotkey_edit.setKeySequence(
+                QKeySequence(self.store.get_hotkey())
+            )
+
     def reset(self) -> None:
-        # Chỉ khôi phục giá trị trên giao diện
-        # Chưa lưu cho đến khi nhấn Save
+        # Chỉ khôi phục lựa chọn trên giao diện
         if DEFAULT_LANGUAGE_ENABLED:
             self.language_combo.setCurrentIndex(0)
 
+        if HOTKEY_ENABLED:
+            self.hotkey_edit.setKeySequence(
+                QKeySequence(DEFAULT_HOTKEY)
+            )
+
     def save(self) -> None:
+        # 1. Kiểm tra và đăng ký Hotkey
+        if HOTKEY_ENABLED:
+            shortcut = self.hotkey_edit.keySequence().toString(
+                QKeySequence.SequenceFormat.PortableText
+            )
+
+            if not self.hotkey.start(shortcut):
+                QMessageBox.warning(
+                    self.widget,
+                    "Hotkey",
+                    self.hotkey.error_message
+                )
+                return
+
+            self.store.set_hotkey(shortcut)
+
+        # 2. Lưu ngôn ngữ mặc định
         if DEFAULT_LANGUAGE_ENABLED:
             language = (
                 "en"
@@ -132,6 +172,7 @@ class SettingsPanel:
 
             self.store.set_default_language(language)
 
+        # 3. Đóng Settings khi thành công
         self.close()
 
     def reposition(self) -> None:
