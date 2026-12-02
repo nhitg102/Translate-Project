@@ -7,11 +7,11 @@ from PySide6.QtWidgets import (
 )
 
 from ..shared.ui_loader import load_ui
-from ..shared.translation_card import TranslationCard
+from ..shared.translation_card import TranslationCard, DETAILS_ENABLED
 from ..shared.translation_detail import TranslationDetail
 from ..shared.detail_navigation_controller import DetailNavigationController
 
-from .history_list_controller import HistoryListController
+from ..shared.translation_list_controller import TranslationListController
 
 class HistoryPanel:
     def __init__(self, parent=None):
@@ -66,8 +66,8 @@ class HistoryPanel:
         self.list_page = list_page
         self.detail_page = detail_page
 
-        # 6. Khởi tạo HistoryListController
-        self.list_controller = HistoryListController(
+        # 6. Khởi tạo TranslationListController
+        self.list_controller = TranslationListController(
             search_input=search_input,
             scroll_area=scroll_area,
             list_container=list_container,
@@ -120,6 +120,10 @@ class HistoryPanel:
         )
 
     def _open_details(self, card: TranslationCard) -> None:
+        # Kiểm tra trạng thái tính năng Details
+        if not DETAILS_ENABLED:
+            return
+
         # 1. Kiểm tra animation
         if self.detail_navigation.is_animating:
             return

@@ -52,6 +52,19 @@ class LanguageController(QObject):
 
         return source, target
 
+    def set_default_source(self, language: str) -> None:
+        if language not in ("en", "vi"):
+            raise ValueError("Ngôn ngữ không hợp lệ")
+
+        if language == "en":
+            self.source_en.setChecked(True)
+            self.target_vi.setChecked(True)
+        else:
+            self.source_vi.setChecked(True)
+            self.target_en.setChecked(True)
+
+        self._emit_if_changed()
+
     def _source_clicked(self, button):
         if button is self.source_en:
             self.target_vi.setChecked(True)

@@ -1,417 +1,239 @@
-# Realtime Screen Translator
+<div align="center">
 
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![PySide6](https://img.shields.io/badge/GUI-PySide6-41CD52?logo=qt&logoColor=white)
-![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)
-![Status](https://img.shields.io/badge/Status-In%20Development-orange)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/ui/assets/logos/logo_white.png">
+  <source media="(prefers-color-scheme: light)" srcset="src/ui/assets/logos/logo_black.png">
+  <img alt="TNT Translate logo" src="src/ui/assets/logos/logo_black.png" width="260">
+</picture>
 
-Công cụ hỗ trợ dịch thuật **Anh → Việt** theo thời gian thực trên màn hình. Giao diện desktop được xây dựng bằng **PySide6 (Qt for Python)**.
+# TNT Translate
 
-> README này hướng dẫn cài đặt môi trường, chạy dự án và quy trình làm việc nhóm với Git/GitHub.
+### English–Vietnamese Desktop Translation, OCR & Document Processing
 
----
+A Windows desktop translation application built with **Python**, **PySide6**, and **Microsoft Translator**, featuring text, image, and document translation in one interface.
 
-## Mục lục
+**Windows 10/11 (64-bit)** · **Python 3.11** · **PySide6** · **Azure AI Translator**
 
-1. [Tính năng](#1-tính-năng)
-2. [Công nghệ sử dụng](#2-công-nghệ-sử-dụng)
-3. [Yêu cầu hệ thống](#3-yêu-cầu-hệ-thống)
-4. [Cài đặt nhanh](#4-cài-đặt-nhanh)
-5. [Hướng dẫn cài đặt chi tiết](#5-hướng-dẫn-cài-đặt-chi-tiết)
-6. [Cài đặt PySide6](#6-cài-đặt-pyside6)
-7. [Cấu hình biến môi trường](#7-cấu-hình-biến-môi-trường)
-8. [Chạy dự án](#8-chạy-dự-án)
-9. [Cấu trúc thư mục](#9-cấu-trúc-thư-mục)
-10. [Quy trình làm việc với Git](#10-quy-trình-làm-việc-với-git)
-11. [Xử lý sự cố thường gặp](#11-xử-lý-sự-cố-thường-gặp)
-12. [Thành viên nhóm](#12-thành-viên-nhóm)
+[Quick Start](#quick-start) · [Features](#features) · [Architecture](#project-structure) · [Development](#development) · [Limitations](#current-limitations)
+
+</div>
 
 ---
 
-## 1. Tính năng
+## Overview
 
-- [ ] Chụp/chọn vùng văn bản trên màn hình
-- [ ] Nhận diện và dịch văn bản Anh → Việt
-- [ ] Hiển thị kết quả dịch theo thời gian thực
-- [ ] Giao diện desktop thân thiện (PySide6)
+TNT Translate is a desktop application focused on translating between **English and Vietnamese**. It combines cloud-based text translation with local optical character recognition (OCR), document processing, and a PySide6 user interface.
 
-> Cập nhật danh sách này khi nhóm chốt phạm vi chức năng. Đánh dấu `[x]` cho các mục đã hoàn thành.
+The project includes a **one-click launcher** that can prepare Python 3.11 and the required virtual environments automatically using [uv](https://docs.astral.sh/uv/). A preinstalled Python interpreter is **not required** when using the launcher, although the initial setup requires an internet connection.
 
-## 2. Công nghệ sử dụng
+> **Project status:** Active development. The core modules and desktop UI are implemented, but a fully packaged Windows installer and complete end-to-end validation on Windows are still pending. Continuous real-time screen translation is **not included** in the current scope.
 
-| Thành phần | Công nghệ |
-|---|---|
-| Ngôn ngữ | Python 3.11 |
-| Giao diện | PySide6 |
-| Quản lý phiên bản | Git, GitHub |
-| Môi trường | Virtual environment (`venv`) |
-| Biến môi trường | File `.env` |
+## Features
 
-## 3. Yêu cầu hệ thống
+| Area | Capabilities |
+| --- | --- |
+| **Text translation** | English ↔ Vietnamese translation powered by Microsoft Translator. |
+| **Image translation** | Extract text from images with RapidOCR (English) or VietOCR (Vietnamese), then translate it. |
+| **OCR model management** | Preload both OCR workers in the background and reuse them for image translation and single-region screen capture. |
+| **Document translation** | Process `.txt`, `.docx`, and `.pdf` files; use OCR for scanned PDF pages when needed. |
+| **Translation history** | Store supported text/image/screen translation results locally using SQLite. |
+| **Favorites** | Save frequently used translation entries independently from the regular history list. |
+| **Caching** | Combine an in-memory LRU cache with persistent SQLite caching to reduce repeated API requests. |
+| **Screen region translation** | Press a configurable global hotkey, select a screen region, and view the translated result in a popup. |
+| **Settings** | Configure the preferred language direction and the screen-capture hotkey. |
+| **One-click startup** | Download/manage Python through `uv`, install dependencies, and create a desktop shortcut on first setup. |
 
-- Windows 10/11 (64-bit)
-- Python 3.10 trở lên (**khuyến nghị Python 3.11**)
-- Git
-- Visual Studio Code (khuyến nghị)
-- Tài khoản GitHub có quyền truy cập repository
+### Document output formats
 
-Kiểm tra phiên bản đã cài:
+| Input | Output | Notes |
+| --- | --- | --- |
+| `.txt` | `.txt` | Plain-text translation. |
+| `.docx` | `.docx` | Attempts to retain document structure; complex formatting should be reviewed. |
+| `.pdf` | `.docx` | Extracts selectable text and can OCR scanned pages. **The original PDF layout is not recreated.** |
 
-```powershell
-python --version
-git --version
-```
+**Document translations are exported to a user-selected location and are intentionally not added to History or Favorites.**
 
-## 4. Cài đặt nhanh
+## Quick Start
 
-Dành cho thành viên đã có sẵn Python và Git:
+### Prerequisites
 
-```powershell
-git clone https://github.com/nhitg102/realtime-screen-translator.git
-cd realtime-screen-translator
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-python src/main.py
-```
+- Windows **10 or 11**, 64-bit.
+- An internet connection for first-time setup, model downloads when applicable, and Microsoft Translator API requests.
+- An **Azure AI Translator** resource with a valid API key and region.
+- Sufficient disk space for the Python environments, PySide6, PyTorch, and OCR models (plan for several gigabytes during installation).
 
-Nếu gặp lỗi ở bước nào, xem phần chi tiết bên dưới.
+You do **not** need to install Python or VS Code before using the one-click launcher.
 
-## 5. Hướng dẫn cài đặt chi tiết
+### 1. Get the project
 
-### 5.1. Cài Python 3.11
+Clone the repository or download and extract its source code. To avoid Windows path-length issues during dependency installation, use a short directory such as `C:\TP`.
 
-Cách nhanh bằng `winget`:
+### 2. Configure Microsoft Translator
+
+In the project root, create `.env` from the provided template:
 
 ```powershell
-winget install Python.Python.3.11
-winget list Python
+Copy-Item .env.example .env
+notepad .env
 ```
 
-Kiểm tra phiên bản bằng Python Launcher:
+Set your Azure credentials in `.env`:
 
-```powershell
-py --version
-py -3.11 --version
+```dotenv
+TRANSLATION_PROVIDER=microsoft
+SOURCE_LANGUAGE=en
+TARGET_LANGUAGE=vi
+MICROSOFT_TRANSLATOR_KEY=YOUR_AZURE_TRANSLATOR_KEY
+MICROSOFT_TRANSLATOR_REGION=eastasia
+MICROSOFT_TRANSLATOR_ENDPOINT=https://api.cognitive.microsofttranslator.com
 ```
 
-> Có thể tải trực tiếp tại [python.org](https://www.python.org/downloads/). Khi cài, nhớ tick **Add python.exe to PATH**.
+Replace the example key and region with the values from **your own Azure resource**. Do not commit or share `.env`.
 
-### 5.2. Clone project
+### 3. Start TNT Translate
 
-```powershell
-git clone https://github.com/nhitg102/realtime-screen-translator.git
-cd realtime-screen-translator
-```
+Double-click **`TNT Translate.vbs`** in the project root.
 
-Nếu đã có project trên máy:
+On the first launch, the setup process will:
 
-```powershell
-cd C:\Users\<TenNguoiDung>\realtime-screen-translator
-```
+1. Download the `uv` executable when needed.
+2. Obtain a compatible Python 3.11 interpreter if none is available.
+3. Create the `.venv` and `.venv-vietocr` environments.
+4. Install the main application dependencies and the CPU-based VietOCR/PyTorch dependencies.
+5. Verify required imports, create a desktop shortcut, and launch the application.
 
-### 5.3. Tạo và kích hoạt môi trường ảo
+Subsequent launches reuse the installed environments unless the dependency requirements change. The launcher does not reinstall everything on every start.
 
-Tạo môi trường ảo bằng Python 3.11:
+If Windows blocks `.vbs`, run **`Launch-Translate.cmd`** instead to start the same workflow with a visible console.
 
-```powershell
-py -3.11 -m venv .venv
-```
+For launcher details and recovery instructions, see [`docs/LAUNCHER_UV.md`](docs/LAUNCHER_UV.md).
 
-Kích hoạt trên **PowerShell**:
+## Using the Application
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
+1. **Text:** Choose English → Vietnamese or Vietnamese → English, enter text, and translate.
+2. **Image:** Select an image, choose the source language, and let the corresponding OCR model extract text before translation.
+3. **Document:** Open a `.txt`, `.docx`, or `.pdf` file, translate it, and use **Save** to export the result.
+4. **History & Favorites:** Revisit saved translations and mark useful entries as favorites.
+5. **Screen region:** Use the configured hotkey (default: `Ctrl+Shift+T`), select a region, and read the translation popup. This is **one-shot capture**, not continuous real-time translation.
 
-Nếu PowerShell chặn chạy script, chọn một trong hai cách:
+OCR models are loaded asynchronously. The first recognition request may take longer if its model is still initializing. Scanned documents and images containing many text lines may also require more processing time.
 
-```powershell
-# Cách 1: cho phép script trong phiên PowerShell hiện tại
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
+## Technology Stack
 
-```cmd
-:: Cách 2: dùng Command Prompt
-.venv\Scripts\activate.bat
-```
+| Layer | Technologies |
+| --- | --- |
+| Desktop UI | Python, PySide6, Qt Designer `.ui` files, Qt Style Sheets |
+| Translation | Microsoft Translator REST API, Requests |
+| English OCR | RapidOCR, ONNX Runtime |
+| Vietnamese OCR | RapidOCR text detection, VietOCR, PyTorch CPU |
+| Documents | python-docx, pypdf, PyMuPDF |
+| Storage & caching | SQLite, in-memory LRU cache |
+| Screen capture | MSS, Windows global hotkeys |
+| Setup | `uv`, PowerShell, Windows Script Host |
+| Testing | Python `unittest` |
 
-Khi kích hoạt thành công, đầu dòng lệnh sẽ hiển thị `(.venv)`.
-
-Kiểm tra Python trong môi trường ảo:
-
-```powershell
-python --version
-```
-
-### 5.4. Nâng cấp pip
-
-```powershell
-python -m pip install --upgrade pip
-python -m pip --version
-```
-
-### 5.5. Cài đặt thư viện của dự án
-
-```powershell
-python -m pip install -r requirements.txt
-```
-
-## 6. Cài đặt PySide6
-
-> Thực hiện **sau khi đã kích hoạt môi trường ảo** `(.venv)`.
-
-**Bước 1.** Cài PySide6:
-
-```powershell
-python -m pip install PySide6
-```
-
-**Bước 2.** Kiểm tra cài đặt:
-
-```powershell
-python -c "import PySide6; print(PySide6.__version__)"
-```
-
-Nếu in ra số phiên bản (ví dụ `6.x.x`) là cài thành công.
-
-**Bước 3.** Lưu thư viện vào `requirements.txt` để cả nhóm dùng chung:
-
-```powershell
-python -m pip freeze > requirements.txt
-```
-
-**Bước 4.** Các thành viên khác cài lại toàn bộ thư viện của dự án bằng:
-
-```powershell
-python -m pip install -r requirements.txt
-```
-
-**Bước 5.** Commit `requirements.txt` lên Git:
-
-```powershell
-git add requirements.txt
-git commit -m "chore: add PySide6 to requirements"
-git push
-```
-
-> **Lưu ý:** Luôn dùng `python -m pip` (thay vì `pip`) để chắc chắn thư viện được cài vào đúng môi trường ảo đang kích hoạt.
-
-### Kiểm tra nhanh PySide6 hoạt động
-
-Tạo file `test_pyside.py` và chạy thử:
-
-```python
-import sys
-from PySide6.QtWidgets import QApplication, QLabel
-
-app = QApplication(sys.argv)
-label = QLabel("PySide6 hoạt động!")
-label.resize(300, 100)
-label.show()
-sys.exit(app.exec())
-```
-
-```powershell
-python test_pyside.py
-```
-
-Nếu cửa sổ nhỏ hiện ra là môi trường đã sẵn sàng.
-
-## 7. Cấu hình biến môi trường
-
-Tạo file `.env` ở thư mục gốc để lưu cấu hình riêng trên máy:
-
-```env
-# Điền sau khi nhóm thống nhất dịch vụ API
-TRANSLATION_API_KEY=
-```
-
-Quy tắc:
-
-- **Không** commit `.env` hoặc API key lên GitHub.
-- Tạo `.env.example` chỉ chứa tên biến và giá trị mẫu không nhạy cảm để chia sẻ cấu trúc.
-- Thành viên mới sao chép `.env.example` thành `.env` rồi tự điền thông tin được cấp.
-
-```powershell
-copy .env.example .env
-```
-
-Kiểm tra `.gitignore` có các dòng sau:
-
-```gitignore
-.venv/
-__pycache__/
-*.py[cod]
-.env
-.env.*
-!.env.example
-.pytest_cache/
-.vscode/
-```
-
-## 8. Chạy dự án
-
-Sau khi cài thư viện và cấu hình môi trường:
-
-```powershell
-python src/main.py
-```
-
-> Nếu nhóm dùng entry point khác, cập nhật lệnh chạy tại đây.
-
-## 9. Cấu trúc thư mục
-
-> Cấu trúc dưới đây là gợi ý, cập nhật theo thực tế của dự án.
+## Project Structure
 
 ```text
-realtime-screen-translator/
+Translate-Project/
 ├── src/
-│   ├── main.py            # Entry point
-│   ├── ui/                # Giao diện PySide6
-│   ├── services/          # Xử lý dịch thuật, gọi API
-│   └── utils/             # Hàm tiện ích
-├── tests/                 # Test
-├── .env.example           # Mẫu biến môi trường
-├── .gitignore
-├── requirements.txt       # Danh sách thư viện
-└── README.md
+│   ├── main.py                 # Application entry point
+│   ├── config.py               # Environment-based configuration
+│   ├── translator/             # Translation provider integration
+│   ├── core/                   # Translation orchestration
+│   ├── cache/                  # In-memory cache
+│   ├── storage/                # SQLite cache, history, and favorites
+│   ├── ocr/                    # English and Vietnamese OCR engines
+│   ├── services/               # OCR and translation pipelines/workers
+│   ├── document/               # Document processing and scanned PDF OCR
+│   ├── capture/                # Screen capture helpers
+│   └── ui/                     # PySide6 views, controllers, and assets
+├── tests/                      # Automated and manual tests
+├── scripts/
+│   ├── benchmarks/             # Performance measurements
+│   └── diagnostics/            # Developer diagnostics
+├── requirements/               # Dependencies organized by component
+├── tools/launcher/             # uv installer, runner, and shortcut tools
+├── docs/                       # Setup, launcher, and project guides
+├── data/                       # Local SQLite data (not committed)
+├── .env.example                # Safe configuration template
+├── requirements.txt            # Main application requirements
+├── requirements-vietocr.txt    # Separate Vietnamese OCR requirements
+├── TNT Translate.vbs           # One-click startup
+├── Launch-Translate.cmd        # Console-based startup
+└── Repair-Environment.cmd      # Repair/reinstall required packages
 ```
 
-## 10. Quy trình làm việc với Git
+The application uses **two Python virtual environments**:
 
-Repository sử dụng hai nhánh chính:
+- **`.venv`** — desktop UI, translation, document processing, and RapidOCR.
+- **`.venv-vietocr`** — Vietnamese OCR and its PyTorch dependencies.
 
-| Nhánh | Vai trò |
-|---|---|
-| `main` | Phiên bản ổn định, chỉ cập nhật qua Pull Request |
-| `develop` | Nhánh tích hợp các chức năng đang phát triển |
+Both are generated locally and must not be committed to version control.
 
-Mỗi công việc làm trên **nhánh riêng tạo từ `develop`**. Không phát triển trực tiếp trên `main`.
+For a more detailed layout, see [`docs/CAU_TRUC_DU_AN.md`](docs/CAU_TRUC_DU_AN.md).
 
-### 10.1. Cập nhật `develop` trước khi làm
+## Development
+
+### Run from PowerShell
+
+After completing the launcher setup, open PowerShell in the project root:
 
 ```powershell
-git switch develop
-git pull origin develop
+.\.venv\Scripts\python.exe -m src.main
 ```
 
-### 10.2. Tạo nhánh chức năng
+### Run automated tests
 
 ```powershell
-git switch -c feature/ten-chuc-nang
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Ví dụ: `git switch -c feature/translation-engine`
+Some UI tests require a working Qt/Windows environment and may be skipped elsewhere. Automated unit tests do not replace manual validation of OCR models, the Azure API, global hotkeys, and file exports.
 
-| Tiền tố | Mục đích |
-|---|---|
-| `feature/...` | Phát triển chức năng mới |
-| `fix/...` | Sửa lỗi |
-| `docs/...` | Cập nhật tài liệu |
-| `refactor/...` | Chỉnh sửa cấu trúc code |
+### Repair a local installation
 
-### 10.3. Kiểm tra và commit
-
-```powershell
-git status
-git add .
-git commit -m "feat: add translation engine"
-```
-
-Quy ước commit message:
-
-| Loại | Ví dụ |
-|---|---|
-| `feat` | `feat: add text translation` |
-| `fix` | `fix: handle translation api errors` |
-| `docs` | `docs: update setup guide` |
-| `test` | `test: add translation test cases` |
-| `refactor` | `refactor: split ui and service layers` |
-| `chore` | `chore: add PySide6 to requirements` |
-
-> Trước khi `git add .`, chạy `git status` để chắc chắn không đưa `.env`, `.venv` hoặc file không liên quan vào commit.
-
-### 10.4. Push nhánh lên GitHub
-
-```powershell
-# Lần đầu
-git push -u origin feature/ten-chuc-nang
-
-# Các lần sau
-git push
-```
-
-### 10.5. Tạo Pull Request và merge vào `develop`
-
-1. Mở repository trên GitHub.
-2. Chọn **Compare & pull request** (hoặc **Pull requests → New pull request**).
-3. Chọn **base:** `develop` và **compare:** nhánh chức năng của bạn.
-4. Viết tiêu đề và mô tả ngắn về thay đổi.
-5. Tạo Pull Request.
-6. Thành viên khác review, góp ý và yêu cầu chỉnh sửa nếu cần.
-7. Khi đã thống nhất, chọn **Merge pull request**.
-8. Sau khi merge, có thể xóa nhánh chức năng trên GitHub.
-
-Không merge nhánh chức năng trực tiếp vào `main`, trừ khi nhóm đã thống nhất phát hành.
-
-### 10.6. Cập nhật máy sau khi merge
-
-```powershell
-git switch develop
-git pull origin develop
-git branch -d feature/ten-chuc-nang
-```
-
-### 10.7. Sơ đồ quy trình
+Close the app, then double-click:
 
 ```text
-develop
-   │
-   └── feature/ten-chuc-nang
-          ├── chỉnh sửa code
-          ├── git add + git commit
-          ├── git push
-          └── Pull Request → develop
-                 ├── review
-                 └── merge
-                        └── mọi người git pull origin develop
+Repair-Environment.cmd
 ```
 
-### 10.8. Lưu ý cho nhóm
+This reruns environment setup without intentionally deleting your existing virtual environments or local translation data. See [`docs/SETUP.md`](docs/SETUP.md) for manual installation alternatives.
 
-- Luôn cập nhật `develop` trước khi bắt đầu công việc mới.
-- Mỗi người làm trên nhánh riêng.
-- Không push trực tiếp lên `main`.
-- Không commit `.env`, API key, mật khẩu hoặc dữ liệu cá nhân.
-- Khi có merge conflict, kiểm tra và xử lý từng file, không ghi đè toàn bộ một cách máy móc.
-- Sau khi cài thêm thư viện mới, nhớ cập nhật `requirements.txt` và thông báo cho nhóm.
+## Configuration and Data Safety
 
-## 11. Xử lý sự cố thường gặp
+- Keep **`MICROSOFT_TRANSLATOR_KEY`** in your local `.env` file. **Never put API keys in source code or Git commits.**
+- Local translation cache, History, and Favorites are stored in `data/translator.db`. The database and its SQLite `-wal`/`-shm` companion files are excluded from Git.
+- Translation requests are sent to **Microsoft Translator** over the network. Do not assume entered text remains entirely on the local machine.
+- The OCR engines run locally once their dependencies and model files are available; any initial model downloads require connectivity.
+- **Do not distribute a public desktop build containing a private Azure subscription key.** A protected backend or per-user credentials are needed for a production release.
 
-| Sự cố | Cách xử lý |
-|---|---|
-| PowerShell báo lỗi *running scripts is disabled* | Chạy `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` rồi kích hoạt lại, hoặc dùng `activate.bat` trong CMD |
-| `python` không được nhận diện | Dùng `py` thay thế hoặc cài lại Python và tick **Add to PATH** |
-| `ModuleNotFoundError: No module named 'PySide6'` | Kiểm tra đã kích hoạt `(.venv)` chưa, rồi chạy `python -m pip install PySide6` |
-| Cài thư viện vào sai môi trường | Luôn dùng `python -m pip ...` khi đã kích hoạt `.venv` |
-| Không import được PySide6 sau khi cài | Kiểm tra Python 64-bit và phiên bản Python tương thích; khuyến nghị dùng Python 3.11 |
+## Troubleshooting
 
-Khi cần hỗ trợ, gửi cho nhóm:
+| Issue | What to try |
+| --- | --- |
+| App does not start from the icon | Run `Launch-Translate.cmd` to see setup or startup errors. Check `.launcher/logs/startup-error.log` for hidden-launch failures. |
+| Missing Azure credentials / HTTP 401 | Check `MICROSOFT_TRANSLATOR_KEY`, `MICROSOFT_TRANSLATOR_REGION`, and your Azure resource configuration in `.env`. |
+| Dependency installation fails | Run `Repair-Environment.cmd`; confirm an internet connection and enough free disk space. |
+| Windows path-length error | Move the project to a shorter directory such as `C:\TP` and repair the affected environment. |
+| Vietnamese OCR starts slowly | Allow the background model preload to finish. The first OCR operation can still be slower than later requests. |
+| Global hotkey does not activate | Try another shortcut in Settings; Windows or another application may already be using the selected combination. |
+| Scanned PDF output looks different | PDF translation exports to `.docx` and does not promise pixel-perfect reproduction of the source layout. |
 
-- Lệnh đã chạy
-- Thông báo lỗi đầy đủ trong Terminal
-- Nhánh đang dùng (`git branch --show-current`)
-- Kết quả `git status`
+## Current Limitations
 
-## 12. Thành viên nhóm
+- **Continuous real-time screen translation is postponed.** The current screen feature translates a manually selected region once per trigger.
+- The project currently targets **Windows**; the global hotkey integration is Windows-specific.
+- The `uv` launcher prepares the environment online; it is **not** an offline, self-contained Windows installer.
+- Large OCR workloads may still be CPU-intensive. Preloading avoids repeated model initialization, not the recognition cost itself.
+- PDF exports do not preserve the exact original layout; complex Word formatting may require manual review.
+- A fully packaged `.exe` installer, release signing, and broader end-to-end Windows verification remain future work.
 
-| Họ tên | Vai trò | GitHub |
-|---|---|---|
-| ... | ... | [@username](https://github.com/username) |
+## Contributing
 
----
+Contributions, bug reports, and test cases are welcome within the development team. Please work on a feature branch, include relevant tests where possible, and submit a pull request rather than pushing directly to a protected branch. Never include `.env`, local SQLite databases, virtual environments, or model caches in commits.
 
-> **Ghi chú:** Các lệnh chạy ứng dụng, thư viện và biến môi trường cần được cập nhật khi nhóm chốt cấu trúc code và dịch vụ API thực tế.
+## License
+
+**No license file is included in the current project snapshot.** Do not assume that public repository access grants permission to reuse, redistribute, or modify the code. The project maintainers should select and add a license before public distribution.

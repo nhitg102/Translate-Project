@@ -1,3 +1,0 @@
-# Screen capture and screen OCR processing for the main PySide6 app.
--r requirements-ocr.txt
-mss>=10.2,<12

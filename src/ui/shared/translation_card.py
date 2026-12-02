@@ -4,6 +4,9 @@ from PySide6.QtWidgets import QLabel, QToolButton, QFrame
 
 from .ui_loader import load_ui
 
+# Tạm thời vô hiệu hóa chức năng xem chi tiết bản dịch
+DETAILS_ENABLED = False
+
 class TranslationCard(QObject):
     favorite_changed = Signal(bool)
     delete_requested = Signal()
@@ -80,16 +83,17 @@ class TranslationCard(QObject):
             self._request_delete
         )
 
-        # Cho phép nhấn vào nội dung card để xem chi tiết
-        click_areas = [
-            self.widget,
-            *self.widget.findChildren(QFrame),
-            *self.widget.findChildren(QLabel)
-        ]
+        # Cho phép nhấn vào nội dung card khi Details được bật
+        if DETAILS_ENABLED:
+            click_areas = [
+                self.widget,
+                *self.widget.findChildren(QFrame),
+                *self.widget.findChildren(QLabel)
+            ]
 
-        for area in click_areas:
-            area.installEventFilter(self)
-            area.setCursor(Qt.CursorShape.PointingHandCursor)
+            for area in click_areas:
+                area.installEventFilter(self)
+                area.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def _on_favorite_toggled(self, checked: bool) -> None:
         self.is_favorite = checked

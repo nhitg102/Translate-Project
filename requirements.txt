@@ -1,5 +1,6 @@
-# Main desktop app (.venv): PySide6 + translation + screen capture + RapidOCR.
-# Install from project root: python -m pip install -r requirements.txt
--r requirements-ui.txt
--r requirements-backend.txt
--r requirements-screen.txt
+# Main PySide6 desktop application (.venv).
+# Run from project root: .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+-r requirements/ui.txt
+-r requirements/backend.txt
+-r requirements/screen.txt
+-r requirements/document.txt
