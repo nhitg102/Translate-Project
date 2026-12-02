@@ -1,38 +1,39 @@
-# Thư viện & môi trường
+# Thiết lập môi trường cho TNT Translate
 
-Đọc `README.md` ở thư mục gốc trước. Danh sách thực tế nằm ở `requirements/`:
+## Cách khuyên dùng: Launcher uv
 
-| File | Mục đích |
-|---|---|
-| `requirements.txt` (gốc) | Cài `.venv` chính: UI, Backend, màn hình, OCR tiếng Anh, tài liệu |
-| `requirements-vietocr.txt` (gốc) | Cài `.venv-vietocr` sau torch CPU |
-| `requirements/ui.txt` | PySide6 |
-| `requirements/backend.txt` | requests, dotenv |
-| `requirements/screen.txt` | MSS và OCR ảnh |
-| `requirements/ocr.txt` | RapidOCR, ONNX, Pillow, NumPy |
-| `requirements/document.txt` | python-docx, pypdf, PyMuPDF |
-| `requirements/vietocr.txt` | VietOCR, torch, torchvision và OCR |
+Trên Windows 10/11 x64, giải nén source vào đường dẫn ngắn (ví dụ `C:\TP`) và nhấp đúp `TNT Translate.vbs`.
+Launcher có thể tải Python 3.11 tự động và tạo 2 môi trường:
 
-`sqlite3`, `ctypes`, `json`, `pathlib`, `threading`, `subprocess` là thư viện chuẩn Python.
-Không cần `pip install` các thư viện đó.
+- `.venv`: giao diện PySide6, API dịch, RapidOCR, dịch tài liệu.
+- `.venv-vietocr`: VietOCR, PyTorch CPU và các dependencies OCR tiếng Việt.
 
-## Cài đặt trên Windows
+Xem chi tiết tại [LAUNCHER_UV.md](LAUNCHER_UV.md).
+
+## Cách cài thủ công khi đã có Python 3.11
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-
 py -3.11 -m venv .venv-vietocr
 .\.venv-vietocr\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 .\.venv-vietocr\Scripts\python.exe -m pip install -r requirements-vietocr.txt
 ```
 
-Danh sách này dựa trên source, không thay thế khóa phiên bản (`pip freeze`).
-Nếu cần tái tạo chính xác môi trường trên máy đã chạy ổn:
+Khi môi trường đã cài:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip freeze > docs/pip-freeze-main.txt
-.\.venv-vietocr\Scripts\python.exe -m pip freeze > docs/pip-freeze-vietocr.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m src.main
 ```
 
-Không đưa `.env` hoặc API key vào tài liệu công khai.
+## Cấu hình
+
+Tạo `.env` từ `.env.example`, nhập key Azure thật trên máy sử dụng. `.env` và `data/translator.db` phải được bỏ qua trong Git. Không được chia sẻ virtualenv, database cá nhân hoặc key Azure trong ZIP nguồn.
+
+## Khắc phục lỗi
+
+- `Repair-Environment.cmd`: chạy lại thiết lập bằng uv mà không xóa dữ liệu.
+- Nếu Windows báo MAX_PATH khi cài PySide6, đặt project ngắn như `C:\TP`.
+- Model OCR có thể cần tải dữ liệu riêng khi dùng lần đầu.
+- Phiên bản thư viện có thể thay đổi do một số requirement chưa khóa version chính xác; để tái tạo bản môi trường đã chạy tốt, cần tạo lock/snapshot từ chính máy đó.

@@ -22,6 +22,7 @@ from ..history.history_panel import HistoryPanel
 from ..favorites.favorites_panel import FavoritesPanel
 from ..history.history_ui_controller import HistoryUIController
 from ..workers.task_manager import TaskManager
+from src.ui.shared.ocr_model_manager import OCRModelManager
 
 from .panel_layout import PanelLayout
 from ..settings.settings_panel import (
@@ -256,11 +257,15 @@ class MainWindow:
             self._sync_sidebar_search
         )
 
+        # Một OCR manager dùng chung: hai model preload khi UI xuất hiện.
+        self.ocr_models = OCRModelManager(parent=self.window)
+
         # Khởi tạo chức năng dịch hình ảnh
         self.image_controller = ImageTranslationController(
             panel=self.translation,
             task_manager=self.task_manager,
             translation_manager=self.translation_controller.manager,
+            ocr_manager=self.ocr_models,
             parent=self.window
         )
         self.image_controller.translation_completed.connect(
@@ -293,6 +298,7 @@ class MainWindow:
             language_getter=self.translation.language_controller.get_languages,
             task_manager=self.task_manager,
             translation_manager=self.translation_controller.manager,
+            ocr_manager=self.ocr_models,
             parent=self.window,
         )
 
@@ -330,6 +336,7 @@ class MainWindow:
         app.aboutToQuit.connect(self.screen_controller.close)
         app.aboutToQuit.connect(self.image_controller.close)
         app.aboutToQuit.connect(self.document_controller.close)
+        app.aboutToQuit.connect(self.ocr_models.close)
 
     def _show_history(self) -> None:
         self.history_controller.reload_history()
@@ -427,6 +434,13 @@ class MainWindow:
         self.window.resize(1200, 700)
         self.window.show()
 
+        # Không chặn cửa sổ: nạp model trong QProcess sau khi UI xuất hiện.
+        QTimer.singleShot(
+            0,
+            lambda: self.ocr_models.preload(
+                self.translation.language_controller.get_languages()[0]
+            ),
+        )
         QTimer.singleShot(
             0,
             self.layout_controller.center_translation

@@ -6,6 +6,8 @@ from ctypes import wintypes
 
 from PySide6.QtCore import QAbstractNativeEventFilter, QCoreApplication, QObject, Signal
 
+from .hotkey_parser import parse_hotkey
+
 WM_HOTKEY = 0x0312
 MOD_CONTROL = 0x0002
 MOD_SHIFT = 0x0004
@@ -44,38 +46,13 @@ class GlobalScreenHotkey(QObject):
         self.shortcut = DEFAULT_HOTKEY
         self._active_id = HOTKEY_ID
 
+    @property
+    def is_registered(self) -> bool:
+        return self._registered
+
     @staticmethod
     def _parse_shortcut(shortcut: str) -> tuple[int, int]:
-        parts = shortcut.strip().upper().split("+")
-        key = parts[-1]
-        modifiers = parts[:-1]
-
-        modifier_map = {
-            "CTRL": MOD_CONTROL,
-            "SHIFT": MOD_SHIFT,
-            "ALT": MOD_ALT
-        }
-
-        if (
-            len(key) != 1
-            or key not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-            or not modifiers
-            or len(set(modifiers)) != len(modifiers)
-            or any(m not in modifier_map for m in modifiers)
-            or not any(m in ("CTRL", "ALT") for m in modifiers)
-        ):
-            raise ValueError(
-                "Hãy dùng Ctrl hoặc Alt kết hợp với "
-                "một chữ cái hoặc chữ số. "
-                "Có thể kết hợp thêm Shift."
-            )
-
-        flags = MOD_NOREPEAT
-
-        for modifier in modifiers:
-            flags |= modifier_map[modifier]
-
-        return flags, ord(key)
+        return parse_hotkey(shortcut)
 
     def start(self, shortcut: str | None = None) -> bool:
         shortcut = self.shortcut if shortcut is None else shortcut

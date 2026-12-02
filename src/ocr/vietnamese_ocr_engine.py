@@ -3,6 +3,7 @@
 
 from math import ceil, floor
 from pathlib import Path
+from os import cpu_count
 from threading import Lock
 from time import perf_counter
 
@@ -44,6 +45,11 @@ class VietnameseOCREngine:
 
     def _load_recognizer(self):
         if self._recognizer is None:
+            # Cấu hình CPU trước khi tạo model VietOCR.
+            # Benchmark thực tế trên máy dev: 4 threads giữ nguyên chính tả.
+            import torch
+            torch.set_num_threads(min(4, max(1, cpu_count() or 4)))
+
             from vietocr.tool.config import Cfg
             from vietocr.tool.predictor import Predictor
 
@@ -54,6 +60,18 @@ class VietnameseOCREngine:
             config["predictor"]["beamsearch"] = False
 
             self._recognizer = Predictor(config)
+
+    def warmup(self) -> float:
+        """Nạp sẵn model để lần OCR đầu không phải đợi khởi tạo.
+
+        Có thể gọi từ tiến trình OCR phụ khi người dùng chọn nguồn tiếng Việt.
+        Việc nạp chỉ xảy ra một lần trong vòng đời engine.
+        """
+        start = perf_counter()
+        with self._lock:
+            self._load_detector()
+            self._load_recognizer()
+        return (perf_counter() - start) * 1000.0
 
     @staticmethod
     def _prepare_image(image):

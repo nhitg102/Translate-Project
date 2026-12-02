@@ -1,10 +1,9 @@
 """Điều phối dịch ảnh trong hai trang Image của TranslationPanel."""
 
-import json
 from pathlib import Path
 from typing import TypeVar
 
-from PySide6.QtCore import QEvent, QObject, QProcess, Qt, QTimer, Slot, Signal
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer, Slot, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QDialog, QFileDialog, QLabel, QMessageBox,
@@ -12,22 +11,23 @@ from PySide6.QtWidgets import (
 )
 
 from src.storage.database import close_thread_connection
+from src.ui.shared.ocr_model_manager import OCRModelManager
 
 
 ROOT = Path(__file__).resolve().parents[3]
-OCR_PYTHON = ROOT / ".venv-vietocr" / "Scripts" / "python.exe"
-PREFIX = "__OCR_RESULT__"
 WidgetType = TypeVar("WidgetType", bound=QWidget)
 
 
 class ImageTranslationController(QObject):
     translation_completed = Signal(str, str, str, str)
-    def __init__(self, panel, task_manager, translation_manager, parent=None):
+    def __init__(self, panel, task_manager, translation_manager, ocr_manager: OCRModelManager, parent=None):
         super().__init__(parent)
         self.widget = panel.widget
         self.language_controller = panel.language_controller
         self.task_manager = task_manager
         self.translation_manager = translation_manager
+        self.ocr_manager = ocr_manager
+        self.ocr_manager.request_finished.connect(self._ocr_finished)
 
         # 1. Các widget được khai báo trong translation_panel.ui.
         self.preview_stack = self._find(QStackedWidget, "imagePreviewStack")
@@ -50,18 +50,8 @@ class ImageTranslationController(QObject):
         self._request_pair: tuple[str, str] | None = None
         self._stale = False
         self._ocr_source_text: str | None = None
-        self._pending: bytes | None = None
+        self._ocr_request_id: int | None = None
         self._closed = False
-        self._resetting_process = False
-
-        # 3. Tái sử dụng worker OCR JSON-line của Nhí.
-        self.process = QProcess(self)
-        self.process.setWorkingDirectory(str(ROOT))
-        self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-        self.process.started.connect(self._send_pending)
-        self.process.readyReadStandardOutput.connect(self._receive_output)
-        self.process.errorOccurred.connect(self._process_error)
-        self.process.finished.connect(self._process_finished)
 
         # 4. Kết nối UI, ngôn ngữ và TaskManager dùng chung.
         self.choose_button.clicked.connect(self.choose_image)
@@ -73,7 +63,6 @@ class ImageTranslationController(QObject):
         self.task_manager.task_failed.connect(self._translation_failed)
         self.preview.installEventFilter(self)
         self.clear_image()
-
     def _find(self, widget_type: type[WidgetType], name: str) -> WidgetType:
         widget = self.widget.findChild(widget_type, name)
         if widget is None:
@@ -82,7 +71,7 @@ class ImageTranslationController(QObject):
 
     @property
     def busy(self) -> bool:
-        return self._ocr_busy or self._task_id is not None or self._resetting_process
+        return self._ocr_busy or self._task_id is not None
 
     def _update_buttons(self) -> None:
         available = not self._closed and not self.busy
@@ -177,66 +166,37 @@ class ImageTranslationController(QObject):
         if pair not in (("en", "vi"), ("vi", "en")):
             self.result_text.setPlainText("Chỉ hỗ trợ Anh ↔ Việt.")
             return
-        if not OCR_PYTHON.is_file():
-            self.result_text.setPlainText(f"Thiếu môi trường OCR: {OCR_PYTHON}")
-            return
-
         self._request_pair = pair
         self._stale = False
         self._ocr_source_text = None
         self._ocr_busy = True
-        self._pending = (json.dumps({
-            "image_path": str(path),
-            "source_language": pair[0],
-        }, ensure_ascii=False) + "\n").encode("utf-8")
-        self.result_text.setPlainText("Đang nhận diện ảnh...")
+        self.result_text.setPlainText("Đang nhận diện ảnh (đợi model nếu chưa sẵn sàng)...")
         self._update_buttons()
+        self._ocr_request_id = self.ocr_manager.recognize(path, pair[0])
 
-        state = self.process.state()
-        if state == QProcess.ProcessState.Running:
-            self._send_pending()
-        elif state == QProcess.ProcessState.NotRunning:
-            self.process.start(str(OCR_PYTHON), [
-                "-X", "utf8", "-u", "-m", "src.services.vietocr_worker",
-            ])
-
-    @Slot()
-    def _send_pending(self) -> None:
-        if self._closed or self._pending is None:
+    @Slot(int, object)
+    def _ocr_finished(self, request_id: int, result: object) -> None:
+        if self._closed or not self._ocr_busy or request_id != self._ocr_request_id:
             return
-        request = self._pending
-        self._pending = None
-        if self.process.write(request) != len(request):
-            self._abort_ocr("Không gửi được yêu cầu OCR.")
-
-    @Slot()
-    def _receive_output(self) -> None:
-        while self.process.canReadLine():
-            line = self.process.readLine().data().decode("utf-8", errors="replace").strip()
-            if self._closed or not self._ocr_busy or not line.startswith(PREFIX):
-                continue
-            try:
-                result = json.loads(line[len(PREFIX):])
-            except json.JSONDecodeError:
-                self._abort_ocr("OCR trả về dữ liệu không hợp lệ.")
-                return
-            if not isinstance(result, dict):
-                self._abort_ocr("OCR trả về dữ liệu không hợp lệ.")
-                return
-
-            self._ocr_busy = False
-            pair = self._request_pair
-            if pair is None or not self._context_valid():
-                self._finish("Đã đổi chiều dịch. Hãy dịch lại ảnh.")
-                continue
-            if not result.get("ok"):
-                self._finish(f"OCR thất bại: {result.get('error', 'Lỗi không xác định')}")
-                continue
-            text = result.get("text")
-            if not isinstance(text, str) or not text.strip():
-                self._finish("Không tìm thấy chữ trong ảnh.")
-                continue
-            self._translate_text(text.strip(), pair)
+        self._ocr_request_id = None
+        self._ocr_busy = False
+        pair = self._request_pair
+        if pair is None or not self._context_valid():
+            self._finish("Đã đổi chiều dịch. Hãy dịch lại ảnh.")
+            return
+        if not isinstance(result, dict) or not result.get("ok"):
+            error = result.get("error", "Lỗi OCR không xác định") if isinstance(result, dict) else "Dữ liệu OCR không hợp lệ"
+            self._finish(f"OCR thất bại: {error}")
+            return
+        print(f"[OCR-PERF] {pair[0]} "
+              f"{'CACHE' if result.get('cached') else 'COMPUTE'} "
+              f"{float(result.get('elapsed_ms', 0)):.0f} ms | "
+              f"PID {result.get('worker_pid')}", flush=True)
+        text = result.get("text")
+        if not isinstance(text, str) or not text.strip():
+            self._finish("Không tìm thấy chữ trong ảnh.")
+            return
+        self._translate_text(text.strip(), pair)
 
     def _context_valid(self) -> bool:
         return (
@@ -293,41 +253,14 @@ class ImageTranslationController(QObject):
         self._task_id = None
         self._request_pair = None
         self._ocr_source_text = None
-        self._pending = None
+        self._ocr_request_id = None
         self._stale = False
         if not self._closed:
             self.result_text.setPlainText(message)
             self._update_buttons()
 
-    def _abort_ocr(self, message: str) -> None:
-        # Không nhận yêu cầu mới cho tới khi tiến trình lỗi đã dừng hẳn.
-        self._resetting_process = self.process.state() != QProcess.ProcessState.NotRunning
-        self._finish(message)
-        if self._resetting_process:
-            self.process.kill()
-
-    def _process_error(self, *_args) -> None:
-        if not self._closed and self._ocr_busy:
-            self._abort_ocr(f"Lỗi OCR: {self.process.errorString()}")
-
-    def _process_finished(self, *_args) -> None:
-        if self._closed:
-            return
-        self._resetting_process = False
-        if self._ocr_busy:
-            self._finish("Tiến trình OCR đã dừng giữa chừng.")
-        else:
-            self._update_buttons()
-
     @Slot()
     def close(self) -> None:
-        # TaskManager tự đợi các tác vụ dịch; ở đây chỉ dọn tiến trình OCR riêng.
-        if self._closed:
-            return
+        # Manager chung được đóng một lần từ MainWindow.
         self._closed = True
-        self._pending = None
-        if self.process.state() != QProcess.ProcessState.NotRunning:
-            self.process.terminate()
-            if not self.process.waitForFinished(250):
-                self.process.kill()
-                self.process.waitForFinished(1000)
+        self._ocr_request_id = None

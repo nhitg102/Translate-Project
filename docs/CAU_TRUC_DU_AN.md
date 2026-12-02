@@ -1,44 +1,25 @@
-# Sơ đồ Translate-Project sau khi gộp Phase 3
+# Cấu trúc Translate-Project sau khi dọn
 
-```text
-Translate-Project/
-├── src/
-│   ├── cache/              # LRU, CacheManager
-│   ├── capture/            # Chụp màn hình
-│   ├── core/               # TranslationManager
-│   ├── document/           # PDF/DOCX/TXT + PDF scan
-│   ├── ocr/                # RapidOCR + VietOCR
-│   ├── services/           # OCR workers, pipelines
-│   ├── storage/            # SQLite history/favorites/cache
-│   ├── translator/         # Microsoft Translator
-│   └── ui/
-│       ├── shell/          # MainWindow và sidebar
-│       ├── translation/    # UI dịch text và chọn ngôn ngữ
-│       ├── image/          # Controller dịch ảnh
-│       ├── document/       # Controller dịch & lưu tài liệu
-│       ├── favorites/      # FavoritesPanel riêng
-│       ├── history/        # HistoryPanel + HistoryUIController
-│       ├── screen/         # Phím tắt, chọn vùng, popup
-│       ├── settings/       # SettingsPanel + SettingsStore
-│       ├── forms/          # Qt Designer .ui
-│       ├── assets/         # Icons, logos (không đóng kèm font)
-│       ├── styles/         # QSS
-│       ├── shared/         # Cards, list controllers, UI loader
-│       ├── workers/        # TaskManager
-│       └── animations/     # Animation helpers
-├── tests/
-├── scripts/
-├── requirements/
-├── docs/
-└── tools/
-```
+| Thư mục | Vai trò |
+|---|---|
+| `src/translator`, `src/core` | Microsoft Translator + TranslationManager |
+| `src/cache`, `src/storage` | RAM/SQLite cache, History/Favorites, Soft Delete |
+| `src/ocr`, `src/services` | RapidOCR / VietOCR và các pipeline/worker |
+| `src/document`, `src/capture` | Dịch tài liệu, chụp màn hình |
+| `src/ui/shell` | MainWindow, điều hướng |
+| `src/ui/translation`, `src/ui/image`, `src/ui/document` | Các controller dịch |
+| `src/ui/history`, `src/ui/favorites`, `src/ui/settings`, `src/ui/screen` | Các panel và hotkey |
+| `src/ui/shared`, `src/ui/workers`, `src/ui/forms`, `src/ui/assets`, `src/ui/styles` | Thành phần dùng chung và tài nguyên Qt |
+| `tests/` | Unit/integration tests, manual test scripts |
+| `scripts/benchmarks`, `scripts/diagnostics` | Công cụ đo và kiểm thử dành cho nhóm phát triển |
+| `requirements/` | Dependencies theo nhóm chức năng |
+| `tools/launcher/` | uv launcher, sửa môi trường, shortcut icon |
+| `docs/` | Hướng dẫn và báo cáo dọn file |
+| `data/.gitkeep` | Giữ chỗ cho SQLite được tạo trên máy sử dụng |
 
-## Quy tắc chức năng
+## Nguyên tắc đã giữ nguyên
 
-- UI lấy ngôn ngữ nguồn/đích từ **LanguageController** chung.
-- `Text`, `Image` và `Screen` có thể tạo một bản ghi **History**.
-- `Document` chỉ **xuất file** tại nơi người dùng chọn, không ghi History.
-- Xóa History không xóa Favorites; Favorites có danh sách riêng, không giới hạn 100 mục.
-- Backend không gọi UI; controller UI gọi dịch vụ Backend qua TaskManager.
-
-Đọc `docs/GOP_PHASE3_HUONG_DAN.md` để biết hướng dẫn chuyển bản source.
+- Không di chuyển module trong `src/`: đường dẫn import, `parents[3]` và Qt resources cần giữ ổn định.
+- Dịch tài liệu chỉ xuất file, không lưu nguyên văn tài liệu vào History.
+- Favorites tồn tại độc lập với thao tác xóa History.
+- Continuous real-time OCR nằm ngoài phạm vi hoàn thiện hiện tại.

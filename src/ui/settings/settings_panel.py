@@ -96,8 +96,9 @@ class SettingsPanel:
         )
 
         self.hotkey_edit.setToolTip(
-            "Ctrl hoặc Alt kết hợp với chữ cái "
-            "hoặc chữ số. Có thể kết hợp thêm Shift."
+            "Bấm vào ô rồi giữ Ctrl/Alt/Shift + phím muốn chọn. "
+            "Ví dụ Ctrl+Shift+T, Ctrl+Alt+S, Alt+F8. "
+            "Mỗi lần chỉ lưu một tổ hợp."
         )
 
         # 5. Kết nối sự kiện
@@ -206,6 +207,11 @@ class SettingsPanel:
     def open(self) -> None:
         self.load_settings()
 
+        # Nhả phím tắt đang hoạt động: nếu không Windows có thể bắt
+        # Ctrl+Shift+T trước khi QKeySequenceEdit kịp ghi nhận.
+        if HOTKEY_ENABLED:
+            self.hotkey.stop()
+
         self.widget.show()
         self.widget.adjustSize()
 
@@ -213,6 +219,17 @@ class SettingsPanel:
 
     def close(self) -> None:
         self.widget.hide()
+
+        # Cancel/đóng Settings phải khôi phục hotkey đã lưu.
+        # Sau Save thành công, hotkey mới đã được đăng ký rồi.
+        if HOTKEY_ENABLED and not self.hotkey.is_registered:
+            saved = self.store.get_hotkey()
+            if not self.hotkey.start(saved):
+                QMessageBox.warning(
+                    self.parent,
+                    "Không thể khôi phục hotkey",
+                    self.hotkey.error_message,
+                )
 
     def toggle(self) -> None:
         if self.widget.isVisible():
